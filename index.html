@@ -13,7 +13,9 @@
   h1 .a { color: var(--cyan); } h1 .b { color: var(--pink); }
   .tag { color: var(--muted); margin: 4px 0 28px; }
   .card { background: var(--card); border-radius: 12px; padding: 20px; text-align:left; }
-  .card img.cover { display:block; width:100%; height:auto; border-radius: 8px; margin-bottom: 14px; }
+  .card img.cover, .card video.cover { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; border-radius: 8px; margin-bottom: 14px; }
+  .card + .card { margin-top: 18px; }
+  .card h2 .gold { color: #fbbf24; }
   .card h2 { margin: 0 0 6px; font-size: 1.3rem; }
   .card h2 .a { color: var(--cyan); } .card h2 .b { color: var(--pink); }
   .card p { margin: 0 0 14px; color: var(--muted); }
@@ -36,6 +38,13 @@
     <a class="btn play" href="astro-slice/">▶ Play / Oyna</a><br>
     <a class="btn" href="privacy.html#en">Privacy Policy</a>
     <a class="btn pink" href="privacy.html#tr">Gizlilik Politikası</a>
+  </div>
+
+  <div class="card">
+    <a href="relic-blast/"><video class="cover" src="relic-blast-preview.mp4" poster="relic-blast-cover.jpg" autoplay muted loop playsinline width="960" height="540" aria-label="Relic Blast"></video></a>
+    <h2><span class="a">Relic</span> <span class="gold">Blast</span></h2>
+    <p>Clear lines, crack the ice, rescue the golden relics. / Çizgileri temizle, buzu kır, altın kalıntıları kurtar.</p>
+    <a class="btn play" href="relic-blast/">▶ Play / Oyna</a>
   </div>
 
   <footer>Contact / İletişim: <a href="mailto:uzygames.official@gmail.com">uzygames.official@gmail.com</a></footer>
