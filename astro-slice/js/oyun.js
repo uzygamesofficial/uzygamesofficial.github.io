@@ -17,6 +17,9 @@ const TIP_SHOW_COUNT = 3;
 const IMAGE_COUNT = 30;
 const URLQ = new URLSearchParams(location.search);
 // ?test=1 → N sonraki bölüm, B önceki bölüm. Sadece bilgisayardaki yerel denemede çalışır (sitede/itch.io'da hile olmasın).
+// Dokunmatik cihaz (telefon/tablet): parlama efektleri yarıya iner, çözünürlük en fazla 2x. Telefonda akıcılık için.
+const LOWFX = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const GLOW = LOWFX ? 0.5 : 1;
 const TEST = URLQ.has('test') && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
 // ---------- Kayıt (localStorage) ----------
@@ -1082,7 +1085,8 @@ let lay = { cell: 4, bx: 0, by: 0, bw: 360, bh: 560, wide: false };
 const shipSprites = SHIPS.map(buildShip);
 
 function resize() {
-  DPR = URLQ.has('dpr') ? +URLQ.get('dpr') : Math.min(window.devicePixelRatio || 1, 2.5);
+  // Telefonda en fazla 2 (2,5'e göre ~%36 daha az piksel → daha akıcı, gözle fark edilmez)
+  DPR = URLQ.has('dpr') ? +URLQ.get('dpr') : Math.min(window.devicePixelRatio || 1, LOWFX ? 2 : 2.5);
   VW = window.innerWidth; VH = window.innerHeight;
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1136,7 +1140,7 @@ const FONT = '"Trebuchet MS", "Segoe UI", Arial, sans-serif';
 function text(str, x, y, size, color, align = 'center', glow = 0, weight = 'bold') {
   ctx.font = weight + ' ' + Math.round(size) + 'px ' + FONT;
   ctx.textAlign = align; ctx.textBaseline = 'middle';
-  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow; }
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow * GLOW; }
   ctx.fillStyle = color; ctx.fillText(str, x, y);
   ctx.shadowBlur = 0;
 }
@@ -1167,7 +1171,7 @@ function button(label, x, y, w, h, color, cb, filled = false, primary = false) {
   rr(x, y, w, h, h * 0.28);
   ctx.fillStyle = filled ? color : 'rgba(8,10,30,0.85)'; ctx.fill();
   if (pk > 0) { ctx.globalAlpha = pk * 0.55; ctx.fillStyle = filled ? '#ffffff' : color; ctx.fill(); ctx.globalAlpha = 1; }
-  ctx.shadowColor = color; ctx.shadowBlur = 14;
+  ctx.shadowColor = color; ctx.shadowBlur = 14 * GLOW;
   ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke();
   ctx.restore();
   text(label, x + w / 2, y + h / 2 + 1, Math.min(h * 0.42, w * 0.11), filled ? '#06101c' : color, 'center', filled ? 0 : 6);
@@ -1221,7 +1225,7 @@ function drawPowers() {
     const cx = sx(powerPos[0]), cy = sy(powerPos[1]) + Math.sin(time * 3) * c * 0.6;
     const r = 4 * c * (1 + Math.sin(time * 5) * 0.06);
     ctx.save();
-    ctx.shadowColor = col; ctx.shadowBlur = r * 1.2;
+    ctx.shadowColor = col; ctx.shadowBlur = r * 1.2 * GLOW;
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.lineWidth = Math.max(1.5, r * 0.14); ctx.strokeStyle = 'rgba(255,255,255,0.9)';
@@ -1231,7 +1235,7 @@ function drawPowers() {
   }
   if (speedTimer > 0) {
     const p = perimeterPoint(perimeterLight % 1);
-    ctx.save(); ctx.shadowColor = '#ff5a0d'; ctx.shadowBlur = 16;
+    ctx.save(); ctx.shadowColor = '#ff5a0d'; ctx.shadowBlur = 16 * GLOW;
     ctx.fillStyle = '#ff5a0d'; ctx.beginPath(); ctx.arc(sx(p[0]), sy(p[1]), 2.2 * c, 0, 6.283); ctx.fill();
     ctx.restore();
   }
@@ -1430,7 +1434,7 @@ function panel(w, h) {
   const x = (VW - w) / 2, y = (VH - h) / 2;
   rr(x, y, w, h, 18);
   ctx.fillStyle = 'rgba(8,10,30,0.92)'; ctx.fill();
-  ctx.save(); ctx.shadowColor = '#3ee8ff'; ctx.shadowBlur = 18; ctx.lineWidth = 2; ctx.strokeStyle = '#3ee8ff'; ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.shadowColor = '#3ee8ff'; ctx.shadowBlur = 18 * GLOW; ctx.lineWidth = 2; ctx.strokeStyle = '#3ee8ff'; ctx.stroke(); ctx.restore();
   return { x, y, w, h };
 }
 
