@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dice Parlor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sıcak, kahvehane gecesi, oyunbaz
+   IDEA: ceviz çerçeveli tavla masası, bordo çuha üstünde fildişi zarlar
+   PICTURE: masa ve beş zar ekranın ortasında; puan × çarpan kutuları üstte
+   COLOUR and TYPE: ceviz #2b1a12, bordo çuha #6b1e2a, pirinç #e8b04a, fildişi; Rubik 800 rakamlar
+   LAYOUT: tek sütun, 760px; HUD, tılsımlar, masa, düğmeler; dükkân üstte açılan pano */
+:root{color-scheme:dark;--ivory:#f6ecd6;--brass:#e8b04a;--chip:#2f7ff0;--mult:#f0483e;--mute:#cdb99a;--wood:#2b1a12}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ivory);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;
+background:radial-gradient(circle at 50% -10%,#55331f,transparent 65%),repeating-linear-gradient(93deg,#2b1a12 0 7px,#311e15 7px 10px,#27170f 10px 18px)}
+.sharebox{-webkit-user-select:all;user-select:all}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:14px max(3vw,10px) 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+h1{font:900 26px/1 Rubik;margin:0;color:var(--brass);text-shadow:0 2px 0 #000}
+.ghost{background:#0003;border:1px solid #fff2;border-radius:10px;padding:8px 12px;min-height:44px;font-size:14px}
+.hud{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.st{background:#0006;border:1px solid #fff1;border-radius:10px;padding:6px 8px;text-align:center}
+.st b{display:block;font:800 20px/1.1 Rubik;white-space:nowrap}.st span{font-size:13px;color:var(--mute)}
+.st.gold b{color:var(--brass)}
+.bar{height:8px;background:#0007;border-radius:9px;margin:8px 0 10px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),#ffe08a);transition:width .4s}
+.boss{background:#000a;border:1px dashed var(--mult);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:14px}.boss b{color:var(--mult)}
+.charms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ch{position:relative;background:linear-gradient(#3a2418,#24150e);border:1px solid #e8b04a44;border-radius:10px;padding:8px 4px;min-height:76px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px;line-height:1.15}
+.ch.empty{background:none;border:1px dashed #fff2;color:#fff4;justify-content:center}
+.med{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:900 14px Rubik;color:#1b0f0a;box-shadow:inset 0 -3px 0 #0004,0 2px 4px #0008}
+.info{min-height:22px;font-size:14px;color:var(--mute);margin:6px 2px 10px}
+.board{position:relative;border:12px solid #5b3a22;border-radius:20px;padding:18px 12px 22px;
+background:radial-gradient(ellipse at 50% 35%,#8c2a38,#5f1824 65%,#3e0f18);box-shadow:inset 0 0 0 2px #e8b04a55,inset 0 12px 40px #0009,0 14px 30px #0008}
+.combo{position:relative;text-align:center;font:800 22px/1.1 Rubik;min-height:26px}
+.combo small{display:block;font:400 13px Rubik;color:#f6ecd6aa;margin-top:2px}
+.pm{display:flex;justify-content:center;align-items:center;gap:8px;margin:10px 0 18px}
+.pm b{min-width:92px;padding:6px 12px;border-radius:10px;font:900 clamp(22px,6vw,30px)/1.1 Rubik;text-align:center;box-shadow:0 4px 0 #0006}
+.pm .p{background:var(--chip)}.pm .m{background:var(--mult)}.pm i{font:900 24px Rubik;font-style:normal}
+.total{text-align:center;font:900 clamp(30px,9vw,44px)/1 Rubik;color:var(--brass);min-height:44px;text-shadow:0 3px 0 #000}
+.dice{--d:min(15.5vw,78px);display:flex;justify-content:center;gap:clamp(8px,2.4vw,16px);padding-bottom:22px}
+.die{position:relative;width:var(--d);aspect-ratio:1;border:0;border-radius:19%;padding:calc(var(--d)*.13);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
+background:linear-gradient(145deg,#fffaf0,#e3d3b2);box-shadow:inset -3px -4px 0 #0000001c,0 6px 0 #b39f78,0 12px 16px #0007;transition:transform .15s}
+.die i{display:block}.die .pip{width:72%;aspect-ratio:1;border-radius:50%;background:#2a1a14;place-self:center;box-shadow:inset 0 2px 2px #000a}
+.die.agir{background:linear-gradient(145deg,#a9a9b3,#6e6e7a);box-shadow:inset -3px -4px 0 #0003,0 6px 0 #4a4a55,0 12px 16px #0007}
+.die.parlak{background:linear-gradient(145deg,#9cc4ff,#3c7be0);box-shadow:inset -3px -4px 0 #0003,0 6px 0 #234f9c,0 0 18px #6aa6ff}
+.die.cam{background:linear-gradient(145deg,#ffffffcc,#bfe8ff66);box-shadow:inset 0 0 0 2px #fff9,0 6px 0 #8fbcd4aa,0 12px 16px #0006}
+.die.altin{background:linear-gradient(145deg,#ffe9a6,#d49b22);box-shadow:inset -3px -4px 0 #0002,0 6px 0 #9a6a10,0 0 18px #e8b04a}
+.die.agir .pip,.die.parlak .pip{background:#fff}
+.die.held{transform:translateY(-12px)}
+.die.held::after{content:var(--held,"TUT");position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);font:800 13px Rubik;color:#1b0f0a;background:var(--brass);border-radius:6px;padding:1px 6px}
+.die.part{outline:3px solid #ffffff55;outline-offset:3px}
+.die.scored{outline:3px solid var(--brass);outline-offset:3px}
+.die.roll{animation:tumble .4s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes tumble{0%{transform:translateY(-34px) rotate(var(--r,-220deg)) scale(.8)}65%{transform:translateY(4px) rotate(12deg)}100%{transform:none}}
+.bump{animation:bump .22s}@keyframes bump{50%{transform:scale(1.14)}}
+.pop{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font:900 18px Rubik;white-space:nowrap;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;animation:pop .9s forwards;z-index:5}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-34px)}}
+.acts{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.btn{font:800 18px Rubik;padding:12px 22px;min-height:54px;min-width:150px;border-radius:12px;border:0;box-shadow:0 5px 0 #0007}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0007}
+.btn.play{background:var(--brass);color:#1b0f0a}.btn.rr{background:#2f6fd6;color:#fff}#newg{background:#b8433a}#homeb{background:#6b4a2e}.btn.ad{background:#3f9d5a;color:#fff}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.tv{display:inline-grid;place-items:center;width:24px;height:18px;border-radius:5px;background:#1b0f0a;color:#7ee29a;font-size:10px;margin-right:7px;vertical-align:2px}
+.ghost.adg{border-color:#7ee29a88}
+details{margin-top:18px;background:#0005;border-radius:12px;padding:10px 14px}summary{cursor:pointer;font-weight:600;min-height:28px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}td{padding:5px 4px;border-top:1px solid #fff1}td:nth-child(n+2){text-align:right;white-space:nowrap}
+.ov{position:fixed;inset:0;background:#120a06e6;display:grid;place-items:center;padding:14px;z-index:20;overflow:auto}
+.ov[hidden]{display:none}
+#adwait{z-index:60;background:#000b}
+.panel{width:min(640px,100%);background:linear-gradient(#3d2619,#24150e);border:2px solid #e8b04a66;border-radius:18px;padding:20px;box-shadow:0 20px 50px #000}
+.panel h2{font:900 30px/1.05 Rubik;margin:0 0 6px;color:var(--brass)}.panel p{margin:6px 0;color:#f6ecd6dd}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.item{background:#0006;border:1px solid #fff2;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.item h3{margin:0;font:800 16px Rubik;display:flex;gap:8px;align-items:center}.item p{font-size:13px;margin:0;flex:1;color:var(--mute)}
+.item button{background:var(--brass);color:#1b0f0a;border:0;border-radius:9px;min-height:44px;font-weight:800}
+.item.sold{opacity:.35}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.mydice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.mydice div{text-align:center;font-size:13px;color:var(--mute)}.mydice .die{--d:52px;width:52px;margin-bottom:6px}
+.pick .mydice .die{outline:3px dashed var(--brass);outline-offset:4px;animation:bump .8s infinite}
+.own{display:flex;gap:6px;flex-wrap:wrap}.own button{background:#0006;border:1px solid #fff3;border-radius:9px;padding:6px 10px;min-height:44px;font-size:14px}
+.panel{max-height:calc(100vh - 28px);overflow:auto}
+.help ol{padding-left:20px;margin:8px 0}.help li{margin:7px 0}.help h3{font:800 18px Rubik;margin:14px 0 6px;color:var(--brass)}
+.tp{background:var(--chip);border-radius:5px;padding:0 5px;font-weight:600}.tm{background:var(--mult);border-radius:5px;padding:0 5px;font-weight:600}
+.hc{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #fff1;flex-wrap:wrap}.hc b{width:100px}.hc span.x{color:var(--mute);font-size:14px;margin-left:auto;white-space:nowrap}
+.mini{display:flex;gap:4px}.mini .die{--d:26px;padding:3px;border-radius:6px;box-shadow:0 2px 0 #b39f78}.mini .die .pip{width:80%;box-shadow:none}
+.keys{font-size:14px;color:var(--mute)}
+.quake{animation:quake .45s}@keyframes quake{20%{transform:translate(-7px,3px) rotate(-.7deg)}40%{transform:translate(6px,-4px) rotate(.6deg)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+.cf{position:fixed;top:-14px;width:9px;height:15px;border-radius:2px;z-index:40;pointer-events:none;animation:fall 1.9s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes fall{to{transform:translate(var(--x),108vh) rotate(var(--rot))}}
+.rar{font-size:13px;font-weight:600;border-radius:6px;padding:0 7px;align-self:flex-start}.r1{background:#ffffff22}.r2{background:#2f6fd6}.r3{background:#9b3fd6}
+.ch.off{opacity:.35;filter:grayscale(1)}
+.menu .acts{flex-direction:column}.menu .btn{width:100%}
+.gift{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.sharebox{background:#0007;border-radius:10px;padding:10px;font-size:14px;margin-top:8px}
+#coach{position:fixed;inset:0;z-index:25;pointer-events:none;background:#0009;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#coach[hidden]{display:none}#coach.top{align-items:flex-start}
+.bub{pointer-events:auto;max-width:440px;width:100%;background:var(--ivory);color:#2b1a12;border-radius:16px;padding:14px 18px;box-shadow:0 10px 30px #000a;text-align:center;animation:bubin .3s}
+.bub p{margin:0;font:800 19px/1.3 Rubik}.bub button{margin-top:10px;background:var(--brass);border:0;border-radius:10px;min-height:44px;padding:0 26px;font:800 16px Rubik;color:#1b0f0a}
+@keyframes bubin{from{transform:translateY(14px);opacity:0}}
+.tut .spot{position:relative;z-index:30;box-shadow:0 0 0 4px var(--brass),0 0 26px 6px #e8b04acc!important}
+.tut .spot::before{content:"";position:absolute;left:50%;top:-30px;border:11px solid transparent;border-top-color:var(--brass);transform:translateX(-50%);animation:bob .7s infinite alternate;pointer-events:none}
+@keyframes bob{to{transform:translate(-50%,-7px)}}
+.tut .pm.spot{border-radius:12px;background:#3e0f18}
+.hero{margin:6px 0 10px}.hero .die{pointer-events:none}
+.msg{min-height:22px;color:#ffb3ad;font-size:14px}
+.shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.game{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.board{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;max-height:440px;margin-bottom:auto}
+.game .dice{--d:min(16.5vw,92px)}
+.acts.main{position:sticky;bottom:0;z-index:6;margin-top:10px;padding:10px 0 max(10px,env(safe-area-inset-bottom));background:linear-gradient(#24150e00,#24150e 35%)}
+@media(max-width:600px){
+.wrap{padding-top:8px}header{margin-bottom:8px}h1{font-size:22px}.ghost{min-height:40px;padding:6px 10px}
+.hud{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.st{padding:4px 2px}.st b{font-size:16px}.st span{font-size:13px}
+.bar{margin:6px 0 8px}.boss{padding:6px 10px;font-size:13px;margin-bottom:8px;line-height:1.3}
+.charms{gap:4px}.ch{font-size:13px;min-height:54px;padding:5px 2px;gap:3px}.med{width:22px;height:22px;font-size:11px}
+.info{font-size:13px;min-height:18px;margin:4px 2px 8px}
+.board{border-width:8px;padding:10px 8px 8px}.combo{font-size:22px}.combo small{margin-top:0}
+.pm{margin:8px 0 20px}.pm b{min-width:84px;padding:6px 12px;font-size:26px}
+.dice{padding-bottom:22px}.total{min-height:30px;font-size:28px}
+.acts.main{margin-top:6px}.btn{min-width:0;flex:1}}
+@media(max-width:600px) and (max-height:620px){.charms .ch{min-height:46px;flex-direction:row;justify-content:center}.ch .med{display:none}.combo small{display:none}}
+/* Bilgisayar / yatay ekran (CrazyGames penceresi ~1170×600): sol sütunda bilgiler, sağda masa. Sayfa kaymaz. */
+@media(min-aspect-ratio:5/4) and (min-width:700px){
+.wrap{max-width:1140px;padding:8px 16px 0}
+details{display:none}
+.game{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);grid-template-rows:auto auto auto auto auto 1fr auto;column-gap:18px;height:calc(100vh - 8px);height:calc(100dvh - 8px);min-height:0}
+.game>header{grid-column:1/-1;grid-row:1}
+.game>.hud{grid-column:1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr))}
+.game>.bar{grid-column:1;grid-row:3}
+.game>#boss{grid-column:1;grid-row:4}
+.game>.charms{grid-column:1;grid-row:5;grid-template-columns:repeat(3,minmax(0,1fr))}
+.game>.info{grid-column:1;grid-row:6;align-self:start}
+.game>.board{grid-column:2;grid-row:2/7;max-height:none;margin:0;min-height:0}
+.game>.acts.main{grid-column:2;grid-row:7;position:static;background:none;margin-top:8px;padding:0 0 10px}
+.game .dice{--d:min(7.5vw,14vh,96px)}
+.panel.wide{width:min(1000px,100%);padding:16px 20px}
+.panel.wide .shop{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
+.inv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.inv .mydice{justify-content:flex-start}
+.panel.wide .acts{margin-top:6px}
+.ov{padding:8px}.panel{max-height:calc(100vh - 16px)}
+.panel.wide h2{font-size:26px}.panel.wide .item{padding:10px}.panel.wide .msg{min-height:16px}.panel.wide .mydice{margin:6px 0}
+}
+/* Yatay telefon (alçak ekran): sol sütun sıkışık, tuşlar ekranda kalsın. */
+@media(min-aspect-ratio:5/4) and (min-width:700px) and (max-height:519px){
+.wrap{padding-top:4px}header{margin-bottom:4px}h1{font-size:20px}.ghost{min-height:34px;padding:4px 10px}
+.game{height:calc(100vh - 4px);height:calc(100dvh - 4px)}
+.hud{gap:4px}.st{padding:2px}.st b{font-size:15px}.st span{font-size:11px}
+.bar{margin:4px 0 6px}.boss{padding:4px 8px;font-size:12px;margin-bottom:6px;line-height:1.25}
+.charms{gap:4px}.charms .ch{min-height:34px;padding:3px 2px;flex-direction:row;justify-content:center;font-size:12px}.ch .med{display:none}
+.game>.info{display:none}
+.board{border-width:8px;padding:6px 8px}.combo{font-size:20px}.combo small{display:none}
+.pm{margin:4px 0 8px}.pm b{font-size:22px;padding:4px 10px}.dice{padding-bottom:18px}.total{min-height:24px;font-size:22px}
+.game .dice{--d:min(7.5vw,17vh,96px)}
+.game>.acts.main{margin-top:4px;padding:0 0 max(4px,env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
+</style></head><body>
+<div class="wrap"><main class="game">
+<header><h1>Zar Ustası</h1><div class="row"><button class="ghost" id="helpb">Nasıl oynanır?</button><button class="ghost" id="menub">Menü</button></div></header>
+<div class="hud" id="hud"></div>
+<div class="bar"><i id="bar"></i></div>
+<div id="boss"></div>
+<div class="charms" id="charms"></div>
+<div class="info" id="info">Tılsıma dokun, ne işe yaradığını gör.</div>
+<div class="board">
+ <div class="combo" id="combo"></div>
+ <div class="pm"><b class="p" id="pp">0</b><i>×</i><b class="m" id="mm">0</b></div>
+ <div class="dice" id="dice"></div>
+ <div class="total" id="total"></div>
+</div>
+<div class="acts main"><button class="btn rr" id="rr">Yeniden At</button><button class="btn play" id="play">Oyna</button></div>
+</main><details><summary id="sum"></summary><table id="ctab"></table></details>
+</div>
+<div class="ov" id="ov"><div class="panel" id="panel"></div></div>
+<div class="ov" id="menu" hidden><div class="panel menu"><h2 id="mt"></h2>
+<div class="acts"><button class="btn rr" id="snd"></button><button class="btn rr" id="mus"></button><button class="btn rr" id="langb"></button><button class="btn rr" id="tutb"></button><button class="btn rr" id="newg"></button><button class="btn rr" id="homeb"></button><button class="btn play" id="menuc"></button></div></div></div>
+<div class="ov" id="help" hidden><div class="panel help">
+<h2 id="ht"></h2><div id="helpbody"></div>
+<h3 id="hch"></h3><div id="hcombos"></div>
+<p class="keys" id="keys"></p>
+<div class="acts"><button class="btn rr" id="helptut"></button><button class="btn play" id="helpc"></button></div>
+</div></div>
+<div id="coach" hidden><div class="bub"><p id="ctext"></p><button id="cnext" hidden></button></div></div>
+<div class="ov" id="adwait" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+// CrazyGames sürümü (SDK yüklü) her zaman İngilizce açılır; oyuncu Menü'den değiştirebilir.
+let lang=LS.get('zarUstasiLang')||(!window.CrazyGames&&(navigator.language||'').toLowerCase().startsWith('tr')?'tr':'en');
+let LI=lang==='tr'?0:1;
+const t=x=>Array.isArray(x)?x[LI]:x;
+const TX={
+title:['Zar Ustası','Dice Parlor'],how:['Nasıl oynanır?','How to play'],menu:['Menü','Menu'],reroll:['Yeniden At','Reroll'],play:['Oyna','Play'],
+sum:['Kombinasyonlar ve seviyeleri','Hands and levels'],sfx:['Ses efektleri','Sound effects'],mus:['Müzik','Music'],on:['açık','on'],off:['kapalı','off'],
+newg:['Yeni oyun başlat','Start new game'],back:['Oyuna dön','Back to game'],homeb:['Ana ekrana çık','Exit to title'],langb:['Language: English','Dil: Türkçe'],tutb:['Öğreticiyi oyna','Play the tutorial'],
+hud:[['Tur','Hedef','Skor','El','Atış','Altın'],['Round','Target','Score','Hands','Rerolls','Gold']],level:['seviye','level'],empty:['boş','empty'],
+mu:['çarpan','mult'],gold:['altın','gold'],miss:['Olmadı','Miss'],boss:['Patron','Boss'],
+info:['Tılsıma dokun, ne işe yaradığını gör.','Tap a charm to see what it does.'],
+tip1:['İpucu: Beğendiğin zarlara dokun (TUT), sonra Yeniden At.','Tip: tap dice to HOLD them, then Reroll.'],
+tip2:['İpucu: İstediğin kadar tut, hazır olunca Oyna.','Tip: hold what you like, press Play when ready.'],
+tip3:['Atış hakkın bitti, Oyna’ya bas.','No rerolls left, press Play.'],
+tipS:['Puan sayılıyor: zar değerleri maviye, tılsımlar kırmızıya eklenir.','Scoring: dice add to blue, charms boost red.'],
+held:['TUT','HOLD'],lock:['Kilitçi Patron: en fazla 2 zar tutabilirsin.','Locksmith Boss: you can hold at most 2 dice.'],silenced:[' Bu turda susturuldu.',' Silenced this round.'],
+th:[['El','Sv.','Puan × Çarpan'],['Hand','Lv.','Points × Mult']],
+giftT:['Başlangıç hediyesi','Starting gift'],giftP:['Bedava bir tılsım seç:','Pick a free charm:'],take:['Bunu al','Take it'],
+shopT:['Dükkân','Shop'],passed:n=>[`${n}. tur geçildi.`,`Round ${n} cleared.`],reward:(a,b,c)=>[`Tur ödülü $${a} · kalan el $${b} · faiz $${c}`,`Round reward $${a} · hands left $${b} · interest $${c}`],
+refresh:['Yenile','Refresh'],free:['bedava','free'],buy:['Al','Buy'],bought:['Alındı','Bought'],
+pickQ:['Hangi zara uygulansın? Dokun:','Which die? Tap one:'],yourDice:['Zarların','Your dice'],diceHint:[' · altındaki sayılar o zarın yüzleri. Zar güçlendirmesi alınca buradan bir zar seçersin.',' · numbers below are each die’s faces. Die upgrades are applied here.'],
+yourCh:n=>[`<b>Tılsımların</b> (${n}/5), satmak için dokun:`,`<b>Your charms</b> (${n}/5), tap to sell:`],sell:['sat','sell'],none:['Henüz yok','None yet'],
+noGold:['Altının yetmiyor.','Not enough gold.'],full:['Tılsım yerin dolu, önce birini sat.','Charm slots full, sell one first.'],
+next:n=>[`${n}. tura geç`,`Go to round ${n}`],bossTag:[' (patron)',' (boss)'],levelUp:['+1 seviye','+1 level'],now:(a,b,c,d)=>[`Şu an ${a} × ${b}, sonra ${c} × ${d}`,`Now ${a} × ${b}, then ${c} × ${d}`],
+pickDie:['. Bir zarını seç.','. Pick a die.'],rar:[['','Sıradan','Nadir','Efsane'],['','Common','Rare','Legendary']],
+overT:['Masa kapandı','Table closed'],overP:(r,s,g)=>[`${r}. turda kaldın: ${s} / ${g} puan.`,`You fell in round ${r}: ${s} / ${g} points.`],
+bestHandL:(a,b,c)=>[`En büyük elin: <b>${a}</b> (${b}) · oynanan el: ${c}`,`Biggest hand: <b>${a}</b> (${b}) · hands played: ${c}`],
+records:(a,b)=>[`Rekorların: ${a}. tur · en büyük el ${b}`,`Records: round ${a} · biggest hand ${b}`],
+share:['Skorumu paylaş','Share my score'],again:['Tekrar oyna','Play again'],copied:['Kopyalandı. WhatsApp’a yapıştırabilirsin.','Copied! Paste it to your friends.'],
+shareTxt:(r,h,c)=>[`Zar Ustası'nda ${r}. tura kadar geldim! En büyük elim: ${h} puan (${c}). Sen kaç yaparsın?`,`I reached round ${r} in Dice Parlor! Biggest hand: ${h} points (${c}). Can you beat it?`],
+winT:['Zar Ustası sensin','Master of the Parlor'],winP:['12 turun hepsini geçtin.','You cleared all 12 rounds.'],
+endlessP:['İstersen <b>sonsuz moda</b> devam et: hedefler büyür, ne kadar dayanabilirsin?','Continue in <b>endless mode</b>: targets keep growing. How long can you last?'],endless:['Sonsuz moda devam','Continue endless'],
+startP:['Zarları at, beğendiklerini tut, en iyi eli yap. Tılsımlarla puanını katla, patronları yen.','Roll, hold, build the best hand. Stack charms, multiply your score, beat the bosses.'],
+resume:n=>[`Devam et (${n}. tur)`,`Continue (round ${n})`],newgame:['Yeni oyun','New game'],sit:['Masaya otur','Take a seat'],
+recordStart:(a,b)=>[`Rekorun: ${a}. tur · en büyük el ${b}`,`Your record: round ${a} · biggest hand ${b}`],
+t1:['Üç tane 4 geldi! Parlayan zarlara dokun, tut.','Three 4s! Tap the glowing dice to hold them.'],
+t2:['Şimdi kalanları yeniden at.','Now reroll the rest.'],
+t3:['Full geldi! Oyna’ya bas.','Full House! Press Play.'],
+t4:['Mavi puan × kırmızı çarpan = skorun.','Blue points × red mult = your score.'],
+t5:['Hedefi geçtin! Altınla tılsım al, sonra sıradaki tura geç.','Target beaten! Spend gold on charms, then go to the next round.'],
+ok:['Tamam','Got it'],
+hBoss:['Patron turu! Bu turun özel kuralı üstte yazıyor.','Boss round! This round’s special rule is shown above.'],
+hLast:['Son elin! Hedefe ulaşamazsan oyun biter. En iyi elini kur.','Last hand! Miss the target and the run ends. Make it count.'],
+adGold:['Reklam izle: +$3','Watch ad: +$3'],adGot:['+$3 altın aldın!','+$3 gold!'],
+adRevive:['Reklam izle: bir el daha','Watch ad: one more hand'],revived:['Bir el daha! Bu oyundaki tek ikinci şansın.','One more hand! Your only second chance this run.'],
+adNone:['Şu an reklam yok, sonra tekrar dene.','No ad available right now, try again later.'],
+help:[`<ol><li><b>Amaç:</b> Her turda <b>hedef</b> puanı, el hakların bitmeden geç.</li><li><b>Tut ve at:</b> Zarlara dokun, tutulur. <b>Yeniden At</b> kalanları atar.</li><li><b>Oyna:</b> En iyi kombinasyon kendiliğinden bulunur.</li><li><b>Puan:</b> (<span class="tp">mavi puan</span> + zar değerleri) × <span class="tm">kırmızı çarpan</span>.</li><li><b>Dükkân:</b> Tılsım al (en fazla 5), zarlarını güçlendir, kombinasyonlarını yükselt.</li><li><b>Altın:</b> Kalan her el +1, her 5 altın için +1 faiz.</li><li><b>Patronlar:</b> Her 4 turda bir kuralları değiştirir. 12 turdan sonra sonsuz mod.</li></ol>`,
+`<ol><li><b>Goal:</b> beat each round’s <b>target</b> before you run out of hands.</li><li><b>Hold and roll:</b> tap dice to hold them. <b>Reroll</b> rolls the rest.</li><li><b>Play:</b> your best hand is found automatically.</li><li><b>Score:</b> (<span class="tp">blue points</span> + dice values) × <span class="tm">red mult</span>.</li><li><b>Shop:</b> buy charms (up to 5), upgrade dice, level up hands.</li><li><b>Gold:</b> +1 per unused hand, +1 interest per 5 gold.</li><li><b>Bosses:</b> every 4th round bends the rules. Endless mode after round 12.</li></ol>`],
+combosH:['Kombinasyonlar','Hands'],keys:['Bilgisayarda: 1–5 zar tutar, Boşluk yeniden atar, Enter oynar.','Keyboard: 1–5 hold, Space rerolls, Enter plays.']
+};
+const L=k=>{const v=TX[k];return typeof v==='function'?v:t(v)};
+const F=(k,...a)=>t(TX[k](...a));
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const COMBOS=[{id:'five',n:['Beşli','Five of a Kind'],p:100,m:10},{id:'four',n:['Dörtlü','Four of a Kind'],p:60,m:7},{id:'lstr',n:['Büyük Kent','Large Straight'],p:45,m:5},{id:'full',n:['Full','Full House'],p:40,m:4},{id:'sstr',n:['Küçük Kent','Small Straight'],p:30,m:3},{id:'three',n:['Üçlü','Three of a Kind'],p:30,m:3},{id:'two',n:['İki Çift','Two Pair'],p:20,m:2},{id:'pair',n:['Çift','Pair'],p:10,m:2},{id:'high',n:['Tek Zar','High Die'],p:5,m:1}];
+const CO=Object.fromEntries(COMBOS.map(c=>[c.id,c]));
+const lvP=c=>Math.round(c.p*.4)+5, lvM=c=>c.m>=5?2:1;
+const ENCH={agir:{n:['Ağır Zar','Heavy Die'],d:['Puanlanınca +20 puan','+20 points when scored'],pr:3},parlak:{n:['Parlak Zar','Shiny Die'],d:['Puanlanınca +3 çarpan','+3 mult when scored'],pr:3},cam:{n:['Cam Zar','Glass Die'],d:['Puanlanınca ×1.5 çarpan','×1.5 mult when scored'],pr:4},altin:{n:['Altın Zar','Golden Die'],d:['Puanlanınca +2 altın','+2 gold when scored'],pr:3},hile:{n:['Hileli Yüz','Loaded Face'],d:['Zarın en küçük yüzü 6 olur','The die’s lowest face becomes 6'],pr:3}};
+const TARGETS=[100,180,300,480,750,1100,1650,2500,3700,5400,7800,11000];
+const targetOf=r=>r<=12?TARGETS[r-1]:Math.round(11000*Math.pow(1.55,r-12)/10)*10;
+const BOSSES=[
+{id:'sabirsiz',n:['Sabırsız Patron','The Impatient'],d:['Her elde sadece 1 yeniden atış.','Only 1 reroll per hand.']},
+{id:'acgozlu',n:['Açgözlü Patron','The Greedy'],d:['1 ve 2 gelen zarlar puan vermez.','1s and 2s score nothing.']},
+{id:'cimri',n:['Cimri Patron','The Miser'],d:['Bu turda 1 el eksik.','One less hand this round.']},
+{id:'agir',n:['Ağır Patron','The Heavy'],d:['Her elin son çarpanı yarıya iner.','Final mult is halved every hand.']},
+{id:'kilit',n:['Kilitçi Patron','The Locksmith'],d:['En fazla 2 zar tutabilirsin.','You can hold at most 2 dice.']},
+{id:'kibir',n:['Kibirli Patron','The Snob'],d:['Tek Zar ve Çift elleri puan vermez.','High Die and Pair score nothing.']},
+{id:'susturucu',n:['Susturucu Patron','The Silencer'],d:['En soldaki tılsımın bu turda çalışmaz.','Your leftmost charm is disabled this round.']}];
+const BD=Object.fromEntries(BOSSES.map(b=>[b.id,b]));
+const MU=()=>' '+L('mu');
+const CH=[
+{id:'biber',n:['Acı Biber','Hot Pepper'],c:'#ff6b5e',pr:4,d:['+4 çarpan','+4 mult'],all:(x,S)=>{x.m+=4;S('+4'+MU())}},
+{id:'tas',n:['Taş Yürek','Stone Heart'],c:'#b7b7c2',pr:4,d:['+40 puan','+40 points'],all:(x,S)=>{x.p+=40;S('+40')}},
+{id:'yalniz',n:['Yalnız Kurt','Lone Wolf'],c:'#9aa7b8',pr:4,d:['Tek Zar elinde +20 çarpan','+20 mult on High Die'],all:(x,S)=>{if(x.c==='high'){x.m+=20;S('+20'+MU())}}},
+{id:'kumbara',n:['Kumbara','Piggy Bank'],c:'#ffb3c1',pr:4,d:['Her oynanan elden sonra +1 altın','+1 gold every hand played'],all:(x,S)=>{G.gold+=1;S('+1 '+L('gold'))}},
+{id:'esnaf',n:['Esnaf','Shopkeeper'],c:'#ffd6a5',pr:4,d:['Her dükkânda ilk yenileme bedava','First shop refresh is free']},
+{id:'cift',n:['Çift Sever','Pair Lover'],c:'#f69bc4',pr:5,d:['Çift, İki Çift veya Full elinde +5 çarpan','+5 mult on Pair, Two Pair or Full House'],all:(x,S)=>{if(['pair','two','full'].includes(x.c)){x.m+=5;S('+5'+MU())}}},
+{id:'kale',n:['Kale','Fortress'],c:'#d0a56c',pr:5,d:['Üçlü, Full, Dörtlü veya Beşli elinde +60 puan','+60 points on Three/Four/Five of a Kind or Full House'],all:(x,S)=>{if(['three','full','four','five'].includes(x.c)){x.p+=60;S('+60')}}},
+{id:'tek',n:['Tek Yolcu','Odd One'],c:'#6fd3c4',pr:5,d:['Puanlanan her tek sayılı zar +15 puan','+15 points per scored odd die'],die:(x,v,S)=>{if(v%2){x.p+=15;S('+15')}}},
+{id:'denge',n:['Dengeli','Even Keel'],c:'#8fb1ff',pr:5,d:['Puanlanan her çift sayılı zar +2 çarpan','+2 mult per scored even die'],die:(x,v,S)=>{if(v%2===0){x.m+=2;S('+2'+MU())}}},
+{id:'kucuk',n:['Küçük Dev','Little Giant'],c:'#ffd27a',pr:5,d:['Puanlanan her 1 ve 2 için +4 çarpan','+4 mult per scored 1 or 2'],die:(x,v,S)=>{if(v<=2){x.m+=4;S('+4'+MU())}}},
+{id:'kumar',n:['Kumarbaz','Gambler'],c:'#fff27a',pr:5,d:['Üçte bir ihtimalle ×3 çarpan','1 in 3 chance of ×3 mult'],all:(x,S)=>{if(Math.random()<1/3){x.m*=3;S('×3!')}else S(L('miss'))}},
+{id:'kartopu',n:['Kartopu','Snowball'],c:'#eef4ff',pr:5,d:c=>[`Her oynanan elde kalıcı +8 puan büyür (şu an +${(c&&c.s)||0})`,`Grows +8 points every hand played (now +${(c&&c.s)||0})`],all:(x,S,c)=>{c.s=(c.s||0)+8;x.p+=c.s;S('+'+c.s)}},
+{id:'hesap',n:['Hesapçı','Accountant'],c:'#7fe0ff',pr:5,d:['Masadaki tüm zarların toplamının 3 katı kadar puan','Points equal to 3× the sum of all dice'],all:(x,S)=>{const k=x.sum*3;x.p+=k;S('+'+k)}},
+{id:'tutkal',n:['Tutkal','Glue'],c:'#d9b48f',pr:5,d:['Oynarken tutulu olan her zar için +2 çarpan','+2 mult per held die when played'],all:(x,S)=>{if(x.held){x.m+=2*x.held;S('+'+2*x.held+MU())}}},
+{id:'altinci',n:['Altıncı His','Sixth Sense'],c:'#c3a6ff',pr:5,d:['Puana girmeyen her zar için +12 puan','+12 points per unscored die'],all:(x,S)=>{if(x.nons){x.p+=12*x.nons;S('+'+12*x.nons)}}},
+{id:'pazar',n:['Pazarlıkçı','Haggler'],c:'#f5b971',pr:5,d:['Dükkândaki her şey 1 altın ucuz','Everything in the shop costs 1 less']},
+{id:'kent',n:['Merdiven','Ladder'],c:'#b69cff',pr:6,d:['Küçük veya Büyük Kent elinde ×2 çarpan','×2 mult on any Straight'],all:(x,S)=>{if(x.c==='sstr'||x.c==='lstr'){x.m*=2;S('×2')}}},
+{id:'son',n:['Son Kurşun','Last Bullet'],c:'#ff8a8a',pr:6,d:['Turun son elinde ×3 çarpan','×3 mult on the last hand of a round'],all:(x,S)=>{if(x.last){x.m*=3;S('×3')}}},
+{id:'kirmizi',n:['Kırmızı Halı','Red Carpet'],c:'#ff5f7e',pr:6,d:['Turun ilk elinde ×2 çarpan','×2 mult on the first hand of a round'],all:(x,S)=>{if(x.first){x.m*=2;S('×2')}}},
+{id:'sabir',n:['Sabır Taşı','Patience Stone'],c:'#9fdcff',pr:6,d:['Hiç yeniden atmadan oynanan elde ×2.5 çarpan','×2.5 mult if played without rerolling'],all:(x,S)=>{if(!x.rr){x.m*=2.5;S('×2.5')}}},
+{id:'hazine',n:['Hazine Sandığı','Treasure Chest'],c:'#e8b04a',pr:6,d:['Elindeki her 5 altın için +2 çarpan','+2 mult per 5 gold you hold'],all:(x,S)=>{const k=2*Math.floor(G.gold/5);if(k){x.m+=k;S('+'+k+MU())}}},
+{id:'cifte',n:['Çifte Bayram','Double Feast'],c:'#ff9ecf',pr:6,d:['İki Çift elinde ×3 çarpan','×3 mult on Two Pair'],all:(x,S)=>{if(x.c==='two'){x.m*=3;S('×3')}}},
+{id:'dolu',n:['Dolu Masa','Full Table'],c:'#ffcf6e',pr:6,d:['Full elinde +100 puan ve +5 çarpan','+100 points and +5 mult on Full House'],all:(x,S)=>{if(x.c==='full'){x.p+=100;x.m+=5;S('+100, +5'+MU())}}},
+{id:'yildiz',n:['Yükselen Yıldız','Rising Star'],c:'#fff3b0',pr:6,d:c=>[`Her geçilen turda kalıcı +1 çarpan kazanır (şu an +${(c&&c.s)||0})`,`Gains +1 mult for every round cleared (now +${(c&&c.s)||0})`],all:(x,S,c)=>{if(c.s){x.m+=c.s;S('+'+c.s+MU())}}},
+{id:'banker',n:['Banker','Banker'],c:'#cfa144',pr:6,d:['Faiz sınırı 5 yerine 10 altın','Interest cap raised from 5 to 10']},
+{id:'alti',n:['Altıların Efendisi','Lord of Sixes'],c:'#ffa94d',pr:7,d:['Puanlanan her 6 için ×1.5 çarpan','×1.5 mult per scored 6'],die:(x,v,S)=>{if(v===6){x.m*=1.5;S('×1.5')}}},
+{id:'besi',n:['Beşibiryerde','Jackpot'],c:'#ffe066',pr:7,d:['Beşli elinde ×5 çarpan','×5 mult on Five of a Kind'],all:(x,S)=>{if(x.c==='five'){x.m*=5;S('×5')}}},
+{id:'mesai',n:['Fazla Mesai','Overtime'],c:'#a6e3d0',pr:7,d:['Her turda +1 el','+1 hand every round']},
+{id:'sans',n:['İkinci Şans','Second Chance'],c:'#c9b6ff',pr:7,d:['Her elde +1 yeniden atış','+1 reroll every hand']}];
+const CHD=Object.fromEntries(CH.map(c=>[c.id,c]));
+const rar=c=>c.pr>=7?3:c.pr>=6?2:1;
+const descOf=(c,inst)=>typeof c.d==='function'?t(c.d(inst)):t(c.d);
+const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
+let G,mute=false,musicOn=true,AC,adMute=false,cgMute=false,gpOn=false;
+// CrazyGames SDK: sadece SDK betiği yüklüyse ve ortam "disabled" değilse çalışır. Başka her yerde sessizce kapalı kalır.
+const CG={on:false,noAds:false,S:null};
+CG.ready=(async()=>{try{const S=window.CrazyGames&&window.CrazyGames.SDK;if(!S)return;await S.init();if(S.environment==='disabled')return;
+ CG.S=S;CG.on=true;const st=S.game.settings||{};cgMute=!!st.muteAudio;
+ S.game.addSettingsChangeListener(s=>{cgMute=!!(s&&s.muteAudio)});
+ if(G&&G.phase==='menu')startScreen();
+}catch(e){CG.on=false}})();
+const cg=f=>{if(CG.on)try{f(CG.S)}catch(e){}};
+function gp(on){if(on===gpOn)return;gpOn=on;CG.ready.then(()=>cg(S=>on?S.game.gameplayStart():S.game.gameplayStop()))}
+// Reklam anahtarı. CrazyGames "Basic Launch" aşamasında reklam yasak ve işe yaramayan reklam düğmesi olmamalı: false.
+// Full Implementation aşamasına geçince true yapılacak.
+const ADS_ON=false;
+const canAd=()=>ADS_ON&&CG.on&&!CG.noAds;
+function showAd(type){return new Promise(res=>{
+ if(!canAd())return res(false);
+ let done=false;const W=$('#adwait');W.hidden=false;
+ const end=ok=>{if(done)return;done=true;adMute=false;W.hidden=true;try{if(AC&&AC.state==='suspended')AC.resume()}catch(e){}res(ok)};
+ try{CG.S.ad.requestAd(type,{adStarted:()=>{adMute=true;try{AC&&AC.suspend()}catch(e){}},adFinished:()=>end(true),adError:e=>{if(e&&(e.code==='adsDisabled'||e.code==='adblock'))CG.noAds=true;end(false)}})}catch(e){end(false)}
+})}
+const tvb=k=>`<span class="tv" aria-hidden="true">▶</span>${L(k)}`;
+const has=id=>G.charms&&G.charms.some(c=>c.id===id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=n=>Math.round(n).toLocaleString(LI?'en-US':'tr-TR');
+const fm=m=>Number.isInteger(m)?m:LI?m.toFixed(1):m.toFixed(1).replace('.',',');
+try{const o=JSON.parse(LS.get('zarUstasiOpts')||'{}');mute=!!o.mute;musicOn=o.music!==false}catch(e){}
+const saveOpts=()=>LS.set('zarUstasiOpts',JSON.stringify({mute,music:musicOn}));
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running'&&!adMute){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}}catch(e){}return AC}
+// Ses kilidini açma: tarayıcılar (özellikle iOS Safari ve iframe içindeki oyunlar) sesi ancak bir dokunuşun içinde açar.
+// Her dokunuşta ses bağlamı uyandırılır; ilk dokunuşta iOS için sessiz, kısa bir ses çalınır. iOS sessiz düğmesi Web Audio'yu kısmasın diye "playback".
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let unlocked=false;
+function unlockAudio(){if(adMute)return;const a=ac();if(!a||unlocked)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0);unlocked=true}catch(e){}}
+['pointerdown','touchend','mousedown','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&!adMute)ac()});
+function tone(f,d=.08,type='triangle',v=.07){if(mute||adMute||cgMute||!ac())return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+const HIC=[146.83,155.56,185,196,220,233.08,261.63,293.66,311.13,369.99,392,440];
+let mi=7,beat=0;
+function pluck(f,v=.03,d=.9){const tt=AC.currentTime,o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(2400,tt);fl.frequency.exponentialRampToValueAtTime(500,tt+d);g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(v,tt+.006);g.gain.exponentialRampToValueAtTime(.0001,tt+d);o.connect(fl).connect(g).connect(AC.destination);o.start(tt);o.stop(tt+d)}
+setInterval(()=>{if(!musicOn||adMute||cgMute||!AC||AC.state!=='running'||document.hidden)return;beat++;
+ if(beat%16===1)pluck(73.42,.035,3.2);
+ if(beat%8===5)pluck(110,.02,1.6);
+ if(Math.random()<.55){mi=Math.max(0,Math.min(HIC.length-1,mi+rnd([-2,-1,-1,1,1,2])));pluck(HIC[mi],.022,.8);if(Math.random()<.15)setTimeout(()=>pluck(HIC[mi],.016,.5),140)}
+},380);
+let best=+(LS.get('zarUstasiBest')||0),bestHand=+(LS.get('zarUstasiBestHand')||0);
+
+function newGame(tut){
+ G={round:1,gold:4,charms:[],lv:Object.fromEntries(COMBOS.map(c=>[c.id,1])),dice:[...Array(5)].map(()=>({f:[1,2,3,4,5,6],v:1,h:false,e:null})),phase:'gift',rolling:new Set(),total:'',st:{bh:0,bc:'',hands:0},endless:false,tut:tut||!LS.get('zarUstasiTut')?1:0};
+ G.gift=shuffle(CH.filter(c=>rar(c)===1&&!['kumar','yalniz','esnaf','pazar'].includes(c.id))).slice(0,3).map(c=>c.id);
+ ac();gift();
+}
+function gift(){
+ gp(false);$('#ov').hidden=false;const P=$('#panel');P.className='panel';
+ P.innerHTML=`<h2>${L('giftT')}</h2><p>${L('giftP')}</p>
+ <div class="shop gift">${G.gift.map(id=>{const c=CHD[id];return`<div class="item"><h3><span class="med" style="background:${c.c}">${ini(t(c.n))}</span>${t(c.n)}</h3><p>${descOf(c)}</p><button data-gift="${id}">${L('take')}</button></div>`}).join('')}</div>`;
+ save();tutSync();
+}
+function startRound(){
+ G.target=targetOf(G.round);G.score=0;G.handNo=0;
+ G.boss=G.round%4===0?rnd(BOSSES).id:null;
+ G.hands=3+(has('mesai')?1:0)-(G.boss==='cimri'?1:0);
+ G.phase='play';gp(true);newHand();
+}
+function newHand(){
+ G.rr=(G.boss==='sabirsiz'?1:2)+(has('sans')?1:0);G.rrUsed=0;G.total='';G.handNo++;
+ G.dice.forEach(d=>d.h=false);roll([0,1,2,3,4]);
+}
+function roll(ix){
+ const rig=G.tut===1&&ix.length===5?[4,2,4,6,4]:G.tut===2?[2,2,2,2,2]:null;
+ ix.forEach(i=>{const d=G.dice[i];d.v=rig?rig[i]:rnd(d.f);G.rolling.add(i)});
+ if(G.tut===2)G.tut=3;
+ G.phase='rolling';render();
+ ix.forEach((_,k)=>setTimeout(()=>tone(180+Math.random()*120,.05,'square',.03),k*40));
+ setTimeout(()=>{G.rolling.clear();if(G.phase==='rolling')G.phase='play';render()},420);
+}
+function detect(dice){
+ const v=dice.map(d=>d.v),cnt={};v.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+ const g=Object.entries(cnt).map(([k,c])=>[+k,c]).sort((a,b)=>b[1]-a[1]||b[0]-a[0]);
+ const of=val=>v.map((x,i)=>x===val?i:-1).filter(i=>i>=0);
+ const u=new Set(v),all=[0,1,2,3,4];
+ const seq=len=>{for(let s=7-len;s>=1;s--){let ok=true;for(let k=0;k<len;k++)if(!u.has(s+k))ok=false;if(ok)return s}return 0};
+ if(g[0][1]===5)return['five',all];
+ if(g[0][1]===4)return['four',of(g[0][0])];
+ if(seq(5))return['lstr',all];
+ if(g[0][1]===3&&g[1][1]===2)return['full',all];
+ const s=seq(4);if(s)return['sstr',[s,s+1,s+2,s+3].map(x=>v.indexOf(x))];
+ if(g[0][1]===3)return['three',of(g[0][0])];
+ if(g[0][1]===2&&g[1][1]===2)return['two',[...of(g[0][0]),...of(g[1][0])]];
+ if(g[0][1]===2)return['pair',of(g[0][0])];
+ return['high',[v.indexOf(Math.max(...v))]];
+}
+const base=c=>{const co=CO[c],l=G.lv[c]-1;return{co,p:co.p+lvP(co)*l,m:co.m+lvM(co)*l}};
+const active=k=>!(G.boss==='susturucu'&&k===0);
+function compute(){
+ const[c,idx]=detect(G.dice),b=base(c);
+ const x={c,p:b.p,m:b.m,last:G.hands===1,first:G.handNo===1,rr:G.rrUsed,held:G.dice.filter(d=>d.h).length,nons:5-idx.length,sum:G.dice.reduce((a,d)=>a+d.v,0)},steps=[];
+ const S=(tg,txt)=>steps.push({t:tg,txt,p:x.p,m:x.m});
+ S('combo',t(b.co.n));
+ idx.forEach(i=>{const d=G.dice[i],v=d.v;
+  if(G.boss==='acgozlu'&&v<=2){S('d'+i,'0');return}
+  x.p+=v;S('d'+i,'+'+v);
+  if(d.e==='agir'){x.p+=20;S('d'+i,'+20')}
+  if(d.e==='parlak'){x.m+=3;S('d'+i,'+3'+MU())}
+  if(d.e==='cam'){x.m*=1.5;S('d'+i,'×1.5')}
+  if(d.e==='altin'){G.gold+=2;S('d'+i,'+2 '+L('gold'))}
+  G.charms.forEach((ch,k)=>{const f=CHD[ch.id].die;if(f&&active(k))f(x,v,s=>S('c'+k,s))});
+ });
+ G.charms.forEach((ch,k)=>{const f=CHD[ch.id].all;if(f&&active(k))f(x,s=>S('c'+k,s),ch)});
+ if(G.boss==='agir'){x.m/=2;S('combo',L('boss')+': ÷2')}
+ if(G.boss==='kibir'&&(c==='high'||c==='pair')){x.m=0;S('combo',L('boss')+': 0')}
+ return{x,steps,idx,c};
+}
+function elOf(tg){return tg==='combo'?$('#combo'):tg[0]==='d'?$('#dice').children[+tg.slice(1)]:$('#charms').children[+tg.slice(1)]}
+function pop(tg,txt){const el=elOf(tg);if(!el)return;const s=document.createElement('span');s.className='pop';s.textContent=txt;el.appendChild(s);setTimeout(()=>s.remove(),900);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
+function confetti(n=60){const cols=['#e8b04a','#f0483e','#2f7ff0','#f6ecd6','#ff9ecf','#b69cff'];for(let i=0;i<n;i++){const c=document.createElement('i');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=rnd(cols);c.style.setProperty('--x',(Math.random()*160-80)+'px');c.style.setProperty('--rot',(Math.random()*900-450)+'deg');c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),2600)}}
+function quake(){const b=$('.board');b.classList.remove('quake');void b.offsetWidth;b.classList.add('quake')}
+async function play(){
+ if(G.phase!=='play'||(G.tut&&G.tut<3))return;
+ if(G.tut===3)G.tut=4;
+ G.phase='scoring';render();
+ const r=compute();let f=330;
+ r.idx.forEach(i=>$('#dice').children[i].classList.add('scored'));
+ const dl=G.tut?420:r.steps.length>16?140:r.steps.length>10?190:260;
+ for(const s of r.steps){$('#pp').textContent=fmt(s.p);$('#mm').textContent=fm(s.m);pop(s.t,s.txt);tone(f,.09);f=Math.min(f*1.06,1400);await wait(dl)}
+ const gain=Math.floor(r.x.p*r.x.m),t0=performance.now();
+ await new Promise(res=>{const st=()=>{const k=Math.min(1,(performance.now()-t0)/600);$('#total').textContent='+'+fmt(gain*k);k<1?requestAnimationFrame(st):res()};st()});
+ tone(880,.15,'sine',.09);tone(1320,.2,'sine',.05);
+ if(gain>=G.target*.4){quake();tone(110,.35,'sawtooth',.06)}
+ G.score+=gain;G.hands--;G.total='+'+fmt(gain);G.st.hands++;
+ if(gain>G.st.bh){G.st.bh=gain;G.st.bc=r.c}
+ if(gain>bestHand){bestHand=gain;LS.set('zarUstasiBestHand',gain)}
+ render();await wait(G.tut?1300:650);
+ if(G.score>=G.target)return roundWin();
+ if(G.hands<=0)return gameOver();
+ G.phase='play';newHand();
+}
+function roundWin(){
+ const rw=3,left=G.hands,int=Math.min(has('banker')?10:5,Math.floor(G.gold/5));
+ G.gold+=rw+left+int;saveBest(G.round);
+ G.charms.forEach(c=>{if(c.id==='yildiz')c.s=(c.s||0)+1});
+ confetti();[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.2,'sine',.08),i*110));
+ G.rw=[rw,left,int];
+ if(G.round===12&&!G.endless)return win();
+ openShop();
+}
+function openShop(){G.shop=genShop();G.pick=null;G.msg='';G.freeRR=has('esnaf');G.adUsed=false;G.phase='shop';shop()}
+function saveBest(r){if(r>best){best=r;LS.set('zarUstasiBest',r)}}
+function wpick(list){const w=list.map(c=>[6,3,1.4][rar(c)-1]);let s=w.reduce((a,b)=>a+b,0)*Math.random();for(let i=0;i<list.length;i++){s-=w[i];if(s<=0)return list[i]}return list[list.length-1]}
+function genShop(){
+ let pool=CH.filter(c=>!has(c.id));const out=[];
+ for(let k=0;k<2&&pool.length;k++){const c=wpick(pool);pool=pool.filter(x=>x!==c);out.push({k:'ch',id:c.id,pr:c.pr})}
+ const e=rnd(Object.keys(ENCH)),co=rnd(COMBOS);
+ return[...out,{k:'en',id:e,pr:ENCH[e].pr},{k:'lv',id:co.id,pr:3}];
+}
+const price=it=>Math.max(1,it.pr-(has('pazar')?1:0));
+function itemInfo(it){
+ if(it.k==='ch'){const c=CHD[it.id];return{n:t(c.n),d:descOf(c),c:c.c,r:rar(c)}}
+ if(it.k==='en')return{n:t(ENCH[it.id].n),d:t(ENCH[it.id].d)+L('pickDie'),c:'#f6ecd6'};
+ const b=base(it.id),co=b.co;return{n:t(co.n)+' '+L('levelUp'),d:F('now',b.p,b.m,b.p+lvP(co),b.m+lvM(co)),c:'#7fb2ff'};
+}
+function shop(){
+ gp(false);const P=$('#panel');$('#ov').hidden=false;
+ P.className='panel wide'+(G.pick?' pick':'');
+ const RN=L('rar');
+ P.innerHTML=`<h2>${L('shopT')}</h2><p>${F('passed',G.round)} ${F('reward',...(G.rw||[0,0,0]))}</p>
+ <div class="row"><b style="font:900 24px Rubik;color:var(--brass)">$${G.gold}</b><div class="row">${canAd()&&!G.adUsed&&!G.tut?`<button class="ghost adg" id="adgold">${tvb('adGold')}</button>`:''}<button class="ghost" id="reroll">${L('refresh')} · ${G.freeRR?L('free'):'$2'}</button></div></div>
+ <div class="shop">${G.shop.map((it,i)=>{const f=itemInfo(it);return`<div class="item ${it.sold?'sold':''}">${f.r?`<span class="rar r${f.r}">${RN[f.r]}</span>`:''}<h3><span class="med" style="background:${f.c}">${ini(f.n)}</span>${f.n}</h3><p>${f.d}</p><button data-buy="${i}" ${it.sold?'disabled':''}>${it.sold?L('bought'):L('buy')+' · $'+price(it)}</button></div>`}).join('')}</div>
+ <div class="inv"><div><p><b>${G.pick?L('pickQ'):L('yourDice')}</b>${G.pick?'':L('diceHint')}</p>
+ <div class="mydice">${G.dice.map((d,i)=>`<div>${dieHTML({...d,h:false},i,'')}<br>${d.f.join(' ')}</div>`).join('')}</div></div>
+ <div><p>${F('yourCh',G.charms.length)}</p>
+ <div class="own">${G.charms.map((c,i)=>`<button data-sell="${i}">${t(CHD[c.id].n)} · ${L('sell')} $${Math.ceil(CHD[c.id].pr/2)}</button>`).join('')||`<span style="color:var(--mute)">${L('none')}</span>`}</div></div></div>
+ <div class="msg" id="msg">${G.msg}</div>
+ <div class="acts"><button class="btn play" id="next" ${G.pick?'disabled':''}>${F('next',G.round+1)}${(G.round+1)%4===0?L('bossTag'):''}</button></div>`;
+ save();tutSync();
+}
+const cname=id=>id?t(CO[id].n):'-';
+const endStats=()=>`<p>${F('bestHandL',fmt(G.st.bh),cname(G.st.bc),G.st.hands)}</p><p>${F('records',best,fmt(bestHand))}</p><div class="msg" id="shmsg"></div>`;
+$('#panel').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='howto')return openHelp();
+ if(b.id==='start'||b.id==='again')return newGame();
+ if(b.id==='resume')return resume();
+ if(b.id==='share'){const s=F('shareTxt',G.round,fmt(G.st.bh),cname(G.st.bc));const box=()=>{$('#shmsg').innerHTML='';const d=document.createElement('div');d.className='sharebox';d.textContent=s;$('#shmsg').appendChild(d)};
+  try{navigator.clipboard.writeText(s).then(()=>{$('#shmsg').textContent=L('copied')},box)}catch(err){box()}return}
+ if(b.id==='endless'){G.endless=true;return openShop()}
+ if(b.id==='revive'){if(G.phase!=='over'||G.revived)return;G.revived=true;b.disabled=true;
+  showAd('rewarded').then(ok=>{if(!ok){b.remove();$('#shmsg').textContent=L('adNone');return}
+   G.hands=1;G.phase='play';$('#ov').hidden=true;G.tipOff=true;gp(true);newHand();$('#info').textContent=L('revived')});return}
+ if(b.dataset.gift){G.charms.push({id:b.dataset.gift});tone(880,.15,'sine');$('#ov').hidden=true;return startRound()}
+ if(G.phase!=='shop')return;G.msg='';
+ if(b.id==='adgold'){G.adUsed=true;b.disabled=true;
+  showAd('rewarded').then(ok=>{if(G.phase!=='shop')return;if(ok){G.gold+=3;G.msg=L('adGot');tone(990,.15,'sine')}else G.msg=L('adNone');shop()});return}
+ if(b.dataset.buy!==undefined){const it=G.shop[+b.dataset.buy],pr=price(it);
+  if(G.gold<pr){G.msg=L('noGold');tone(120,.15,'sawtooth',.05);return shop()}
+  if(it.k==='ch'&&G.charms.length>=5){G.msg=L('full');return shop()}
+  G.gold-=pr;it.sold=true;tone(660,.1);
+  if(it.k==='ch')G.charms.push({id:it.id});else if(it.k==='lv')G.lv[it.id]++;else G.pick=it.id;
+  return shop()}
+ if(b.dataset.sell!==undefined){const c=G.charms.splice(+b.dataset.sell,1)[0];G.gold+=Math.ceil(CHD[c.id].pr/2);tone(440,.1);return shop()}
+ if(b.classList.contains('die')&&G.pick){const d=G.dice[+b.dataset.i];
+  if(G.pick==='hile'){const i=d.f.indexOf(Math.min(...d.f));d.f[i]=6}else d.e=G.pick;
+  G.pick=null;tone(990,.15,'sine');return shop()}
+ if(b.id==='reroll'){if(G.freeRR)G.freeRR=false;else{if(G.gold<2){G.msg=L('noGold');return shop()}G.gold-=2}G.shop=genShop();tone(500,.08);return shop()}
+ if(b.id==='next'){if(G.tut)endTut();
+  // Tur arası reklamı: ilk turlarda yok, bu dükkânda ödüllü reklam izlendiyse yok. Sıklığı SDK kendisi sınırlar (3 dakikada en fazla 1).
+  const midgame=G.round>=2&&!G.adUsed&&canAd();
+  G.round++;$('#ov').hidden=true;G.phase='ad';
+  if(!midgame)return startRound();
+  showAd('midgame').then(startRound)}
+});
+function gameOver(){saveBest(G.round-1);G.phase='over';gp(false);LS.del('zarUstasiRun');$('#ov').hidden=false;tone(160,.4,'sawtooth',.06);
+ const rv=canAd()&&!G.revived&&!G.tut;
+ $('#panel').className='panel';$('#panel').innerHTML=`<h2>${L('overT')}</h2><p>${F('overP',G.round,fmt(G.score),fmt(G.target))}</p>${endStats()}<div class="acts">${rv?`<button class="btn ad" id="revive">${tvb('adRevive')}</button>`:''}<button class="btn rr" id="share">${L('share')}</button><button class="btn play" id="again">${L('again')}</button></div>`}
+function win(){G.phase='won';gp(false);save();$('#ov').hidden=false;confetti(120);cg(S=>S.game.happytime());
+ $('#panel').className='panel';$('#panel').innerHTML=`<h2>${L('winT')}</h2><p>${L('winP')}</p>${endStats()}<p>${L('endlessP')}</p><div class="acts"><button class="btn rr" id="share">${L('share')}</button><button class="btn play" id="endless">${L('endless')}</button></div>`}
+function save(){if(!G||!G.dice||G.phase==='over')return;const o=Object.assign({},G);delete o.rolling;if(o.phase==='ad')o.phase='play';LS.set('zarUstasiRun',JSON.stringify(o))}
+function resume(){
+ try{G=JSON.parse(LS.get('zarUstasiRun'))}catch(e){return newGame()}
+ if(!G||!G.dice)return newGame();
+ G.rolling=new Set();ac();
+ if(G.phase==='gift')return gift();
+ if(G.phase==='shop')return shop();
+ if(G.phase==='won')return win();
+ G.phase='play';$('#ov').hidden=true;gp(true);render();
+}
+function startScreen(){
+ let run=null;try{run=JSON.parse(LS.get('zarUstasiRun'))}catch(e){}
+ const hasRun=run&&run.dice;gp(false);
+ $('#ov').hidden=false;$('#panel').className='panel';$('#panel').innerHTML=`<h2>${L('title')}</h2>
+ <div class="mydice hero">${[6,6,6,5,6].map((v,i)=>dieHTML({v,e:i===3?'altin':null},i,'')).join('')}</div>
+ <p>${L('startP')}</p>
+ ${best?`<p>${F('recordStart',best,fmt(bestHand))}</p>`:''}
+ <div class="acts">${hasRun?`<button class="btn rr" id="resume">${F('resume',run.round)}</button>`:''}<button class="btn play" id="start">${hasRun?L('newgame'):L('sit')}</button></div>`;
+ G={phase:'menu'};tutSync()}
+function dieHTML(d,i,extra){return`<button class="die ${d.e||''} ${d.h?'held':''} ${extra}" data-i="${i}" style="--r:${-160-Math.random()*200}deg" aria-label="${d.v}">${[...Array(9)].map((_,k)=>`<i class="${PIPS[d.v].includes(k)?'pip':''}"></i>`).join('')}</button>`}
+function render(){
+ if(!G.dice)return;
+ const H=L('hud');
+ const st=[[H[0],G.round<=12?G.round+'/12':G.round+' ∞'],[H[1],fmt(G.target)],[H[2],fmt(G.score)],[H[3],G.hands],[H[4],G.rr],[H[5],'$'+G.gold]];
+ $('#hud').innerHTML=st.map(([a,b],i)=>`<div class="st ${i===5?'gold':''}"><b>${b}</b><span>${a}</span></div>`).join('');
+ $('#bar').style.width=Math.min(100,G.score/G.target*100)+'%';
+ const B=G.boss&&BD[G.boss];$('#boss').innerHTML=B?`<div class="boss"><b>${t(B.n)}:</b> ${t(B.d)}</div>`:'';
+ $('#charms').innerHTML=[...Array(5)].map((_,i)=>{const c=G.charms[i];if(!c)return`<div class="ch empty">${L('empty')}</div>`;const d=CHD[c.id];return`<button class="ch ${active(i)?'':'off'}" data-c="${i}"><span class="med" style="background:${d.c}">${ini(t(d.n))}</span>${t(d.n)}</button>`}).join('');
+ const[c,idx]=detect(G.dice),b=base(c),busy=G.phase!=='play';
+ $('#combo').innerHTML=`${t(b.co.n)}<small>${L('level')} ${G.lv[c]}</small>`;
+ if(G.phase!=='scoring'){$('#pp').textContent=fmt(b.p);$('#mm').textContent=fm(b.m)}
+ $('#dice').innerHTML=G.dice.map((d,i)=>dieHTML(d,i,(G.rolling.has(i)?'roll ':'')+(!busy&&idx.includes(i)?'part':''))).join('');
+ $('#total').textContent=G.total;
+ if(G.round===1&&!G.tipOff&&!G.tut){$('#info').textContent=G.phase==='scoring'?L('tipS'):G.rrUsed===0&&!G.dice.some(d=>d.h)?L('tip1'):G.rr>0?L('tip2'):L('tip3')}
+ else if(!G.tipOff)$('#info').textContent=L('info');
+ $('#rr').textContent=`${L('reroll')} (${G.rr})`;
+ $('#rr').disabled=busy||G.rr<=0||G.dice.every(d=>d.h);
+ $('#play').disabled=busy;
+ const TH=L('th');
+ $('#ctab').innerHTML=`<tr><td><b>${TH[0]}</b></td><td><b>${TH[1]}</b></td><td><b>${TH[2]}</b></td></tr>`+COMBOS.map(k=>{const x=base(k.id);return`<tr><td>${t(k.n)}</td><td>${G.lv[k.id]}</td><td>${x.p} × ${x.m}</td></tr>`}).join('');
+ if(G.phase==='play')save();
+ tutSync();
+}
+// Öğretici
+function coach(text,targets,btn){
+ document.querySelectorAll('.spot').forEach(e=>e.classList.remove('spot'));
+ const C=$('#coach');if(!text){C.hidden=true;document.body.classList.remove('tut');return}
+ C.hidden=false;document.body.classList.add('tut');$('#ctext').textContent=text;$('#cnext').hidden=!btn;$('#cnext').textContent=L('ok');
+ targets.forEach(e=>e&&e.classList.add('spot'));
+ const low=targets.length&&targets[0].getBoundingClientRect().top>innerHeight*.5;
+ C.classList.toggle('top',!!low);
+}
+function tutSync(){
+ if(G&&!G.tut&&G.phase==='play'&&G.dice){
+  if(G.boss&&!LS.get('zarHint_boss')){G.hint='boss';return coach(L('hBoss'),[$('#boss .boss')],true)}
+  if(G.hands===1&&!LS.get('zarHint_last')){G.hint='last';return coach(L('hLast'),[$('#hud').children[3]],true)}
+ }
+ if(!G||!G.tut||G.phase==='menu'||G.phase==='gift')return coach(null);
+ const dice=[...$('#dice').children];
+ if(G.phase==='rolling')return coach(null);
+ if(G.tut===1&&G.phase==='play')return coach(L('t1'),[0,2,4].filter(i=>!G.dice[i].h).map(i=>dice[i]));
+ if(G.tut===2&&G.phase==='play')return coach(L('t2'),[$('#rr')]);
+ if(G.tut===3&&G.phase==='play')return coach(L('t3'),[$('#play')]);
+ if(G.tut===4&&G.phase==='scoring')return coach(L('t4'),[$('.pm')]);
+ if(G.tut===4&&G.phase==='shop')return coach(L('t5'),[],true);
+ coach(null);
+}
+function endTut(){G.tut=0;LS.set('zarUstasiTut','1');coach(null)}
+$('#cnext').addEventListener('click',()=>{if(G&&G.hint){LS.set('zarHint_'+G.hint,'1');G.hint=null;return coach(null)}if(G&&G.tut===4&&G.phase==='shop'){G.tut=5;coach(null)}});
+function toggleHold(i){const d=G.dice[i];
+ if(G.tut===1&&![0,2,4].includes(i))return;
+ if(G.tut===1&&d.h)return;
+ if(!d.h&&G.boss==='kilit'&&G.dice.filter(x=>x.h).length>=2){G.tipOff=true;$('#info').textContent=L('lock');tone(140,.12,'sawtooth',.04);return}
+ d.h=!d.h;tone(d.h?520:380,.05);
+ if(G.tut===1&&[0,2,4].every(k=>G.dice[k].h))G.tut=2;
+ render()}
+$('#dice').addEventListener('click',e=>{const b=e.target.closest('.die');if(!b||G.phase!=='play')return;toggleHold(+b.dataset.i)});
+$('#charms').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||G.tut)return;const c=G.charms[+b.dataset.c];const d=CHD[c.id];G.tipOff=true;$('#info').textContent=`${t(d.n)} (${L('rar')[rar(d)]}): ${descOf(d,c)}.${active(+b.dataset.c)?'':L('silenced')}`});
+$('#rr').addEventListener('click',()=>{if(G.phase!=='play'||G.rr<=0||G.tut===1||G.tut===3)return;const ix=G.dice.map((d,i)=>d.h?-1:i).filter(i=>i>=0);if(!ix.length)return;G.rr--;G.rrUsed++;G.total='';roll(ix)});
+$('#play').addEventListener('click',play);
+const EX={five:[6,6,6,6,6],four:[4,4,4,4,2],lstr:[1,2,3,4,5],full:[3,3,3,5,5],sstr:[2,3,4,5,5],three:[5,5,5,1,2],two:[2,2,6,6,3],pair:[4,4,1,3,6],high:[1,3,6,2,4]};
+const mini=v=>`<span class="die">${[...Array(9)].map((_,k)=>`<i class="${PIPS[v].includes(k)?'pip':''}"></i>`).join('')}</span>`;
+const inPlay=()=>G&&['play','rolling','scoring'].includes(G.phase);
+// Yardım ekranındaki kombinasyon listesi: oyun sürüyorsa güncel seviye ve puanları gösterir.
+const helpCombos=()=>{const on=G&&G.lv;$('#hcombos').innerHTML=COMBOS.map(c=>{const x=on?base(c.id):c;return`<div class="hc"><b>${t(c.n)}</b><span class="mini">${EX[c.id].map(mini).join('')}</span><span class="x">${on?L('level')+' '+G.lv[c.id]+' · ':''}${x.p} × ${x.m}</span></div>`}).join('')};
+const openHelp=()=>{helpCombos();$('#help').hidden=false;gp(false)};
+function applyLang(){
+ document.documentElement.lang=lang;document.title=L('title');
+ $('h1').textContent=L('title');$('#helpb').textContent=L('how');$('#menub').textContent=L('menu');$('#play').textContent=L('play');$('#rr').textContent=L('reroll');$('#sum').textContent=L('sum');
+ $('#mt').textContent=L('menu');$('#newg').textContent=L('newg');$('#menuc').textContent=L('back');$('#homeb').textContent=L('homeb');$('#langb').textContent=L('langb');$('#tutb').textContent=L('tutb');$('#helptut').textContent=L('tutb');
+ $('#ht').textContent=L('how');$('#helpbody').innerHTML=L('help');$('#hch').textContent=L('combosH');$('#keys').textContent=L('keys');$('#helpc').textContent=L('ok');
+ helpCombos();
+ $('#info').textContent=L('info');lab();document.documentElement.style.setProperty('--held',`"${L('held')}"`);
+}
+const lab=()=>{$('#snd').textContent=L('sfx')+': '+(mute?L('off'):L('on'));$('#mus').textContent=L('mus')+': '+(musicOn?L('on'):L('off'))};
+$('#helpb').addEventListener('click',openHelp);
+$('#helpc').addEventListener('click',()=>{$('#help').hidden=true;if(inPlay())gp(true)});
+$('#menub').addEventListener('click',()=>{lab();$('#menu').hidden=false;gp(false)});
+$('#menuc').addEventListener('click',()=>{$('#menu').hidden=true;if(inPlay())gp(true)});
+$('#snd').addEventListener('click',()=>{mute=!mute;saveOpts();lab()});
+$('#mus').addEventListener('click',()=>{musicOn=!musicOn;ac();saveOpts();lab()});
+$('#langb').addEventListener('click',()=>{lang=LI?'tr':'en';LI=lang==='tr'?0:1;LS.set('zarUstasiLang',lang);applyLang();
+ if(G.phase==='menu')startScreen();else if(G.phase==='shop')shop();else if(G.phase==='gift')gift();else if(G.phase==='won')win();else if(G.phase==='over')gameOver();else render()});
+const restart=tut=>{if(G.phase==='scoring'||G.phase==='ad')return;$('#menu').hidden=true;$('#help').hidden=true;LS.del('zarUstasiRun');newGame(tut)};
+$('#newg').addEventListener('click',()=>restart(false));
+$('#homeb').addEventListener('click',()=>{if(G.phase==='scoring'||G.phase==='ad')return;LS.del('zarUstasiRun');$('#menu').hidden=true;$('#help').hidden=true;startScreen()});
+$('#tutb').addEventListener('click',()=>restart(true));
+$('#helptut').addEventListener('click',()=>restart(true));
+document.addEventListener('keydown',e=>{if(!G||G.phase!=='play'||!$('#menu').hidden||!$('#help').hidden)return;if(e.key==='Enter'){e.preventDefault();play()}if(e.key===' '){e.preventDefault();$('#rr').click()}const n=+e.key;if(n>=1&&n<=5)toggleHold(n-1)});
+addEventListener('resize',()=>G&&G.tut&&tutSync());
+applyLang();startScreen();
+}
+</script>
+</body></html>
