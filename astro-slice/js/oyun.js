@@ -1519,15 +1519,16 @@ function rectPoint(r, u) {
   d -= r.w; return [r.x, r.y + r.h - d, 0, -1];
 }
 function drawMenuDemo(r) {
-  const sz = Math.min(r.w, r.h), u = time * 0.12, tc = trailColor;
+  // Hız: tur başına ~5,5 sn. Telefonda takılmasın diye shadowBlur yok (çok pahalı); parıltı = altta kalın yarı saydam çizgi.
+  const sz = Math.min(r.w, r.h), u = time * 0.18, tc = trailColor;
   ctx.save();
-  ctx.lineWidth = Math.max(2, sz * 0.025); ctx.lineCap = 'round';
-  ctx.shadowColor = `rgb(${tc[0]},${tc[1]},${tc[2]})`; ctx.shadowBlur = 10;
-  const N = 36, span = 0.5;
+  ctx.lineCap = 'round';
+  const N = 24, span = 0.5, lw = Math.max(2, sz * 0.025);
   for (let i = 0; i < N; i++) {
-    const a = rectPoint(r, u - span * (i + 1) / N), b = rectPoint(r, u - span * i / N);
-    ctx.strokeStyle = `rgba(${tc[0]},${tc[1]},${tc[2]},${(1 - i / N) * 0.9})`;
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    const a = rectPoint(r, u - span * (i + 1) / N), b = rectPoint(r, u - span * i / N), al = 1 - i / N;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    ctx.lineWidth = lw * 3; ctx.strokeStyle = `rgba(${tc[0]},${tc[1]},${tc[2]},${al * 0.18})`; ctx.stroke();
+    ctx.lineWidth = lw; ctx.strokeStyle = `rgba(${tc[0]},${tc[1]},${tc[2]},${al * 0.9})`; ctx.stroke();
   }
   ctx.restore();
   const bob = Math.sin(time * 2.4) * sz * 0.05;
