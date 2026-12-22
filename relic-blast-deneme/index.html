@@ -663,6 +663,43 @@
             border-radius: 14px;
             padding: 10px;
         }
+
+        /* ONLINE LEADERBOARD */
+        #modal-lb { z-index: 60; }
+        .lb-name-row { display: flex; gap: 8px; }
+        #lb-name {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: #020617;
+            color: #fff;
+            font: inherit;
+            font-size: 16px; /* below 16px iPhones zoom in on focus */
+            font-weight: 700;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        #lb-save { width: auto; padding: 10px 16px; font-size: 14px; }
+        .lb-list { display: flex; flex-direction: column; gap: 4px; min-height: 60px; }
+        .lb-row {
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr) auto auto;
+            gap: 8px;
+            align-items: center;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: rgba(2, 6, 23, 0.6);
+            font-size: 13px;
+            font-weight: 800;
+            color: #e2e8f0;
+            text-align: left;
+        }
+        .lb-row.me { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(251, 191, 36, 0.5); }
+        .lb-row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lb-row .s { color: #7dd3fc; font-size: 11px; }
+        .lb-row .p { color: #fcd34d; }
     </style>
 </head>
 <body>
@@ -813,6 +850,7 @@
         </div>
 
         <button id="btn-start-game" class="primary-cta">PLAY</button>
+        <button id="btn-lb-start" class="secondary-cta">🏆 Leaderboard</button>
     </div>
 </div>
 
@@ -871,7 +909,24 @@
         <div style="display:flex; flex-direction:column; gap:8px;">
             <button id="btn-rewarded-continue" class="rewarded-cta">🎁 One-Time Gift: Clear Center & Continue</button>
             <button id="btn-restart" class="primary-cta">Play Again</button>
+            <button id="btn-lb-over" class="secondary-cta">🏆 Leaderboard</button>
         </div>
+    </div>
+</div>
+
+<!-- ONLINE LEADERBOARD MODAL -->
+<div id="modal-lb" class="overlay-backdrop hidden">
+    <div class="modal-card" style="max-width: 350px;">
+        <h2 id="lb-title" style="font-size:22px; font-weight:900; color:#fff;">Leaderboard</h2>
+        <div>
+            <div class="lb-name-row">
+                <input id="lb-name" maxlength="14" autocomplete="off" spellcheck="false">
+                <button id="lb-save" class="primary-cta">Save</button>
+            </div>
+            <p id="lb-hint" style="font-size:11px; color:#94a3b8; margin-top:6px;"></p>
+        </div>
+        <div id="lb-list" class="lb-list"></div>
+        <button id="lb-close" class="secondary-cta">Close</button>
     </div>
 </div>
 
@@ -1306,6 +1361,21 @@ const PERK_CATALOG = [
 const I18N = {
     en: {
         langLabel: '🌐 EN / TR',
+        lbBtn: '🏆 Leaderboard',
+        lbBtnSave: '🏆 Save Your Score',
+        lbTitle: '🏆 Leaderboard',
+        lbName: 'Nickname',
+        lbSave: 'Save',
+        lbHint: 'Everyone can see this name. Please do not use your real name.',
+        lbNameBad: 'Type a nickname first.',
+        lbSaved: 'Saved!',
+        lbNoRun: 'Name saved. Your score is added after your next game.',
+        lbSendFail: 'Score could not be sent. It will be tried again after your next game.',
+        lbLoading: 'Loading...',
+        lbEmpty: 'No scores yet. Be the first!',
+        lbFail: 'Scores could not be loaded. Check your connection.',
+        lbStage: 'St.',
+        lbClose: 'Close',
         score: 'Score',
         best: 'Best',
         stage: 'Stage',
@@ -1371,6 +1441,21 @@ const I18N = {
     },
     tr: {
         langLabel: '🌐 TR / EN',
+        lbBtn: '🏆 Skor Tablosu',
+        lbBtnSave: '🏆 Skorunu Kaydet',
+        lbTitle: '🏆 Skor Tablosu',
+        lbName: 'Takma ad',
+        lbSave: 'Kaydet',
+        lbHint: 'Bu adı herkes görür. Lütfen gerçek adını yazma.',
+        lbNameBad: 'Önce bir takma ad yaz.',
+        lbSaved: 'Kaydedildi!',
+        lbNoRun: 'Ad kaydedildi. Skorun sonraki oyundan sonra eklenir.',
+        lbSendFail: 'Skor gönderilemedi. Sonraki oyundan sonra yeniden denenir.',
+        lbLoading: 'Yükleniyor...',
+        lbEmpty: 'Henüz skor yok. İlk sen ol!',
+        lbFail: 'Skorlar yüklenemedi. İnternetini kontrol et.',
+        lbStage: 'Böl.',
+        lbClose: 'Kapat',
         score: 'Skor',
         best: 'Rekor',
         stage: 'Bölüm',
@@ -1642,6 +1727,7 @@ function dealFreshTray() {
 
 // 8. GAME & STAGE LIFECYCLE
 function startNewGame() {
+    lbRecordRun(); // a run ended from the pause menu counts too
     state.score = 0;
     state.stage = 1;
     state.nextPerkScoreThreshold = 1000;
@@ -2596,6 +2682,8 @@ function triggerGameOver(reason) {
         const reviveBtn = document.getElementById('btn-rewarded-continue');
         reviveBtn.style.display = state.reviveUsedThisRun ? 'none' : 'block';
 
+        lbRecordRun();
+        lbSyncButtons();
         document.getElementById('modal-gameover').classList.remove('hidden');
     }, 420);
 }
@@ -2638,6 +2726,158 @@ function executeRewardedContinue() {
     });
 }
 
+// 11b. ONLINE LEADERBOARD (Firebase REST, same project as Astro Slice)
+// /relic/{pid} = { name, score, level }. The best run since the leaderboard was added is sent;
+// the older local record (relic_blast_best) is not, because it comes from an easier version.
+const LB_URL = 'https://astroslice-a1953-default-rtdb.europe-west1.firebasedatabase.app/relic';
+const LB_SHOWN = 10;
+const LB_FETCHED = 100;
+let lbMemory = {}; // fallback when localStorage is blocked
+let lbRequest = 0;
+
+function lbGet(key) {
+    try {
+        const v = localStorage.getItem('relic_blast_' + key);
+        if (v !== null) return v;
+    } catch (_) {}
+    return lbMemory[key] || '';
+}
+function lbSet(key, val) {
+    lbMemory[key] = val;
+    try { localStorage.setItem('relic_blast_' + key, val); } catch (_) {}
+}
+function lbPid() {
+    let id = lbGet('pid');
+    if (!/^[0-9a-f]{12}$/.test(id)) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+        lbSet('pid', id);
+    }
+    return id;
+}
+function lbCleanName(n) {
+    const clean = String(n || '').replace(/["\\{}\u0000-\u001f]/g, '').trim();
+    let out = '';
+    for (const ch of clean) { // never cut an emoji in half
+        if ((out + ch).length > 14) break;
+        out += ch;
+    }
+    return out.trim();
+}
+function lbBestRun() {
+    try {
+        const b = JSON.parse(lbGet('lb_best'));
+        if (b && b.score > 0) return b;
+    } catch (_) {}
+    return null;
+}
+function lbRecordRun() {
+    if (state.score <= 0) return;
+    const best = lbBestRun();
+    if (!best || state.score > best.score) {
+        lbSet('lb_best', JSON.stringify({ score: state.score, level: state.stage }));
+    }
+    lbSubmit();
+}
+// Returns true when the server has the current name and best run
+async function lbSubmit() {
+    const name = lbGet('name');
+    const best = lbBestRun();
+    if (!name || !best) return false;
+    const body = JSON.stringify({ name, score: best.score, level: best.level });
+    if (lbGet('lb_sent') === body) return true;
+    try {
+        const res = await fetch(`${LB_URL}/${lbPid()}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body
+        });
+        if (!res.ok) return false;
+        lbSet('lb_sent', body);
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+function lbSyncButtons() {
+    const tr = t();
+    document.getElementById('btn-lb-start').textContent = tr.lbBtn;
+    document.getElementById('btn-lb-over').textContent = lbGet('name') ? tr.lbBtn : tr.lbBtnSave;
+}
+function lbMessage(text) {
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:12px; color:#94a3b8; padding:18px 0;';
+    p.textContent = text;
+    document.getElementById('lb-list').replaceChildren(p);
+}
+function lbRow(rank, row) {
+    const el = document.createElement('div');
+    el.className = 'lb-row' + (row.me ? ' me' : '');
+    [['r', ['🥇', '🥈', '🥉'][rank - 1] || rank], ['n', row.name],
+     ['s', `${t().lbStage} ${row.level}`], ['p', row.score.toLocaleString(state.lang)]].forEach(([cls, text]) => {
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text; // textContent: names come from other players
+        el.appendChild(span);
+    });
+    return el;
+}
+async function lbLoad() {
+    const req = ++lbRequest;
+    lbMessage(t().lbLoading);
+    try {
+        const res = await fetch(`${LB_URL}.json?orderBy=%22score%22&limitToLast=${LB_FETCHED}`);
+        if (!res.ok) throw new Error(res.status);
+        const data = (await res.json()) || {};
+        if (req !== lbRequest) return;
+        const me = lbPid();
+        const rows = Object.entries(data)
+            .map(([id, v]) => ({ name: String(v.name), score: Number(v.score), level: Number(v.level), me: id === me }))
+            .sort((a, b) => b.score - a.score);
+        if (!rows.length) return lbMessage(t().lbEmpty);
+        const els = rows.slice(0, LB_SHOWN).map((row, i) => lbRow(i + 1, row));
+        const mine = rows.findIndex(row => row.me);
+        if (mine >= LB_SHOWN) els.push(lbRow(mine + 1, rows[mine]));
+        document.getElementById('lb-list').replaceChildren(...els);
+    } catch (_) {
+        if (req === lbRequest) lbMessage(t().lbFail);
+    }
+}
+async function lbOpen() {
+    const tr = t();
+    sfx.select();
+    document.getElementById('lb-title').textContent = tr.lbTitle;
+    document.getElementById('lb-save').textContent = tr.lbSave;
+    document.getElementById('lb-close').textContent = tr.lbClose;
+    document.getElementById('lb-hint').textContent = tr.lbHint;
+    const input = document.getElementById('lb-name');
+    input.placeholder = tr.lbName;
+    input.value = lbGet('name');
+    document.getElementById('modal-lb').classList.remove('hidden');
+    lbMessage(tr.lbLoading);
+    await lbSubmit(); // so the list already includes this run
+    lbLoad();
+}
+async function lbSaveName() {
+    const input = document.getElementById('lb-name');
+    const hint = document.getElementById('lb-hint');
+    const name = lbCleanName(input.value);
+    input.value = name;
+    if (!name) {
+        hint.textContent = t().lbNameBad;
+        return;
+    }
+    input.blur();
+    lbSet('name', name);
+    lbSyncButtons();
+    if (!lbBestRun()) {
+        hint.textContent = t().lbNoRun;
+        return;
+    }
+    const ok = await lbSubmit();
+    hint.textContent = ok ? t().lbSaved : t().lbSendFail;
+    if (ok) lbLoad();
+}
+
 // 12. UI & LOCALIZATION SYNC
 function applyLanguageToStaticUI() {
     const tr = t();
@@ -2674,6 +2914,7 @@ function applyLanguageToStaticUI() {
     document.getElementById('over-lbl-best').textContent = tr.best;
     document.getElementById('btn-rewarded-continue').textContent = byMoves ? tr.rewardMovesBtn : tr.rewardContinueBtn;
     document.getElementById('btn-restart').textContent = tr.playAgainBtn;
+    lbSyncButtons();
 
     if (state.lastPerkContext) {
         const { contextObj, onCompleteCallback, offered } = state.lastPerkContext;
@@ -3747,6 +3988,16 @@ document.getElementById('btn-pause-restart').addEventListener('click', () => {
     cgBridge.requestAd('midgame', () => {
         startNewGame();
     });
+});
+
+document.getElementById('btn-lb-start').addEventListener('click', lbOpen);
+document.getElementById('btn-lb-over').addEventListener('click', lbOpen);
+document.getElementById('lb-save').addEventListener('click', lbSaveName);
+document.getElementById('lb-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') lbSaveName(); });
+document.getElementById('lb-close').addEventListener('click', () => {
+    sfx.select();
+    lbRequest++; // drop a list that is still loading
+    document.getElementById('modal-lb').classList.add('hidden');
 });
 
 document.getElementById('btn-skip-coach').addEventListener('click', skipCoach);
