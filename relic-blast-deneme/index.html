@@ -1731,6 +1731,7 @@ function dealFreshTray() {
 
 // 8. GAME & STAGE LIFECYCLE
 function startNewGame() {
+    logStageEnd('quit');
     lbRecordRun(); // a run ended from the pause menu counts too
     state.score = 0;
     state.stage = 1;
@@ -2014,6 +2015,8 @@ function setupStage(stageNum, clearBoard = false) {
     // Tuning: stage 1 ≈ 25 moves, stage 2 ≈ 38, late stages ≈ 32 (tested with a simple bot).
     const movesPerLayer = Math.max(2.5, 5 - 0.3 * (stageNum - 1));
     state.movesLeft = Math.round((10 + iceLayers * movesPerLayer + stonesPlaced * 2) * moveTightness(stageNum));
+
+    logStageStart(stageNum);
 
     state.stageHighlightTimer = stageNum === 1 ? 240 : 120;
     if (!state.isPaused) {
@@ -2392,6 +2395,7 @@ function rotateActivePiece() {
     }
 
     piece.matrix = rotated;
+    playLog.rot++;
     state.rotateCharges--;
     sfx.rotate();
     renderTrayCanvases();
@@ -2410,6 +2414,7 @@ function chargeGravity(amount) {
 function triggerGravityPulse() {
     if (state.isPaused || state.coach || state.gravityUses <= 0) return;
     state.gravityUses--;
+    playLog.grav++;
     sfx.gravity();
     triggerBoardShake();
 
@@ -2466,6 +2471,7 @@ function toggleBombMode() {
 function detonateBombAt(centerR, centerC) {
     if (state.bombCharges <= 0) return;
     state.bombCharges--;
+    playLog.bomb++;
     state.bombTargeting = false;
     sfx.explosion();
     triggerBoardShake();
@@ -2514,6 +2520,7 @@ function checkStageCompletion() {
     // FIX: run the stage-clear only once (chain reactions used to trigger it twice)
     if (state.stageClearing) return;
     state.stageClearing = true;
+    logStageEnd('clear');
     const unusedMoves = Math.max(0, state.movesLeft);
     if (unusedMoves > 0) addScore(unusedMoves * 20);
 
@@ -2686,6 +2693,7 @@ function triggerGameOver(reason) {
         const reviveBtn = document.getElementById('btn-rewarded-continue');
         reviveBtn.style.display = state.reviveUsedThisRun ? 'none' : 'block';
 
+        logStageEnd(reason);
         lbRecordRun();
         lbSyncButtons();
         document.getElementById('modal-gameover').classList.remove('hidden');
@@ -2697,6 +2705,7 @@ function executeRewardedContinue() {
     cgBridge.requestAd('rewarded', (ok) => {
         if (!ok) return;
         state.reviveUsedThisRun = true;
+        playLog.open = true;
         document.getElementById('modal-gameover').classList.add('hidden');
         state.isPaused = false;
 
@@ -2892,6 +2901,49 @@ async function lbSaveName() {
     hint.textContent = ok ? t().lbSaved : t().lbSendFail;
     if (ok) lbLoad();
 }
+
+// 11c. PLAY-TEST LOG: only on the unlisted test address, one line per finished stage.
+// No names or device details: only the tester number from the link (?p=1..99) and game numbers.
+const LOG_ON = /relic-blast-deneme/.test(location.pathname);
+const LOG_URL = LB_URL + '_log.json';
+const playLog = { open: false, run: '', p: 0, total: 0, start: 0, bomb: 0, grav: 0, rot: 0, coach: 0 };
+(() => {
+    const p = parseInt(new URLSearchParams(location.search).get('p'), 10);
+    if (p >= 1 && p <= 99) lbSet('tester', String(p));
+    playLog.p = parseInt(lbGet('tester'), 10) || 0;
+})();
+function logStageStart(stageNum) {
+    if (state.isPaused) return; // the board drawn behind the start screen
+    if (stageNum === 1) {
+        playLog.run = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    Object.assign(playLog, {
+        open: true, total: state.movesLeft, start: Date.now(), bomb: 0, grav: 0, rot: 0,
+        coach: stageNum === 1 && !seenTips.tutorial ? 1 : 0
+    });
+}
+// res: clear, moves (no moves left), space (nothing fits), quit (restarted), leave (page closed)
+function logStageEnd(res, movesLeft = state.movesLeft) {
+    if (!playLog.open) return;
+    playLog.open = false;
+    if (!LOG_ON) return;
+    fetch(LOG_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true, // still sent when the page is closing
+        body: JSON.stringify({
+            v: 1, p: playLog.p, run: playLog.run, stage: state.stage, res,
+            ml: Math.max(0, movesLeft), mt: playLog.total,
+            fill: state.grid.flat().filter(Boolean).length,
+            ice: state.relics.reduce((n, rel) => n + (rel.rescued ? 0 : state.ice[rel.r][rel.c]), 0),
+            bomb: playLog.bomb, grav: playLog.grav, rot: playLog.rot, coach: playLog.coach,
+            rev: state.reviveUsedThisRun ? 1 : 0,
+            sec: Math.min(99999, Math.round((Date.now() - playLog.start) / 1000)),
+            score: state.score, t: { '.sv': 'timestamp' }
+        })
+    }).catch(() => {});
+}
+window.addEventListener('pagehide', () => logStageEnd('leave'));
 
 // 12. UI & LOCALIZATION SYNC
 function applyLanguageToStaticUI() {
