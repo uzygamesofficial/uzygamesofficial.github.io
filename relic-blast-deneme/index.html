@@ -667,6 +667,7 @@
         /* ONLINE LEADERBOARD */
         #modal-lb { z-index: 60; }
         .lb-name-row { display: flex; gap: 8px; }
+        .lb-name-row.hidden, #lb-myname.hidden { display: none; }
         #lb-name {
             flex: 1;
             min-width: 0;
@@ -919,7 +920,8 @@
     <div class="modal-card" style="max-width: 350px;">
         <h2 id="lb-title" style="font-size:22px; font-weight:900; color:#fff;">Leaderboard</h2>
         <div>
-            <div class="lb-name-row">
+            <p id="lb-myname" class="hidden" style="font-size:15px; font-weight:800; color:#fcd34d;"></p>
+            <div id="lb-name-row" class="lb-name-row">
                 <input id="lb-name" maxlength="14" autocomplete="off" spellcheck="false">
                 <button id="lb-save" class="primary-cta">Save</button>
             </div>
@@ -1366,7 +1368,8 @@ const I18N = {
         lbTitle: '🏆 Leaderboard',
         lbName: 'Nickname',
         lbSave: 'Save',
-        lbHint: 'Everyone can see this name. Please do not use your real name.',
+        lbHint: 'You cannot change this name later. Everyone can see it, so please do not use your real name.',
+        lbMyName: (n) => `Your name: ${n}`,
         lbNameBad: 'Type a nickname first.',
         lbSaved: 'Saved!',
         lbNoRun: 'Name saved. Your score is added after your next game.',
@@ -1446,7 +1449,8 @@ const I18N = {
         lbTitle: '🏆 Skor Tablosu',
         lbName: 'Takma ad',
         lbSave: 'Kaydet',
-        lbHint: 'Bu adı herkes görür. Lütfen gerçek adını yazma.',
+        lbHint: 'Bu ad sonra değiştirilemez. Herkes görür, lütfen gerçek adını yazma.',
+        lbMyName: (n) => `Adın: ${n}`,
         lbNameBad: 'Önce bir takma ad yaz.',
         lbSaved: 'Kaydedildi!',
         lbNoRun: 'Ad kaydedildi. Skorun sonraki oyundan sonra eklenir.',
@@ -2842,22 +2846,32 @@ async function lbLoad() {
         if (req === lbRequest) lbMessage(t().lbFail);
     }
 }
+// The name is chosen once; after that only the text is shown
+function lbShowName() {
+    const name = lbGet('name');
+    const label = document.getElementById('lb-myname');
+    label.textContent = name ? t().lbMyName(name) : '';
+    label.classList.toggle('hidden', !name);
+    document.getElementById('lb-name-row').classList.toggle('hidden', !!name);
+    document.getElementById('lb-hint').textContent = name ? '' : t().lbHint;
+}
 async function lbOpen() {
     const tr = t();
     sfx.select();
     document.getElementById('lb-title').textContent = tr.lbTitle;
     document.getElementById('lb-save').textContent = tr.lbSave;
     document.getElementById('lb-close').textContent = tr.lbClose;
-    document.getElementById('lb-hint').textContent = tr.lbHint;
     const input = document.getElementById('lb-name');
     input.placeholder = tr.lbName;
-    input.value = lbGet('name');
+    input.value = '';
+    lbShowName();
     document.getElementById('modal-lb').classList.remove('hidden');
     lbMessage(tr.lbLoading);
     await lbSubmit(); // so the list already includes this run
     lbLoad();
 }
 async function lbSaveName() {
+    if (lbGet('name')) return;
     const input = document.getElementById('lb-name');
     const hint = document.getElementById('lb-hint');
     const name = lbCleanName(input.value);
@@ -2868,6 +2882,7 @@ async function lbSaveName() {
     }
     input.blur();
     lbSet('name', name);
+    lbShowName();
     lbSyncButtons();
     if (!lbBestRun()) {
         hint.textContent = t().lbNoRun;
