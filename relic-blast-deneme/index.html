@@ -3920,6 +3920,57 @@ window.addEventListener('pointerup', () => {
     }
 });
 
+// Bomb: tap a tile (a sliding finger is fine) or drag the bomb button onto the board.
+// Uses pointerup, because phones drop the click event when the finger moves a little.
+const btnBombEl = document.getElementById('btn-bomb');
+const bombAim = { id: null, fromButton: false, moved: false, startX: 0, startY: 0, wasArmed: false };
+
+function startBombAim(e, fromButton) {
+    if (state.isPaused || state.coach || state.drag.active || bombAim.id !== null) return;
+    if (fromButton ? state.bombCharges <= 0 : !state.bombTargeting) return;
+    sfx.unlock();
+    Object.assign(bombAim, {
+        id: e.pointerId, fromButton, moved: !fromButton,
+        startX: e.clientX, startY: e.clientY, wasArmed: state.bombTargeting
+    });
+    if (!fromButton) state.hoverCell = getCellFromPointer(e.clientX, e.clientY);
+}
+btnBombEl.addEventListener('pointerdown', (e) => startBombAim(e, true));
+boardCanvas.addEventListener('pointerdown', (e) => startBombAim(e, false));
+
+window.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== bombAim.id) return;
+    if (!bombAim.moved) {
+        if (Math.hypot(e.clientX - bombAim.startX, e.clientY - bombAim.startY) < 14) return;
+        bombAim.moved = true;
+        state.bombTargeting = true;
+        state.selectedSlot = null;
+        renderTrayCanvases();
+        updateAllUI();
+    }
+    state.hoverCell = getCellFromPointer(e.clientX, e.clientY);
+});
+window.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== bombAim.id) return;
+    bombAim.id = null;
+    if (!bombAim.moved) return; // plain tap on the button: its click handler arms the bomb
+    const { r, c } = getCellFromPointer(e.clientX, e.clientY);
+    state.hoverCell = { r: -1, c: -1 };
+    if (r >= 0 && state.bombTargeting && !state.isPaused) {
+        detonateBombAt(r, c);
+    } else if (bombAim.fromButton) {
+        state.bombTargeting = bombAim.wasArmed;
+        updateAllUI();
+    }
+});
+window.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== bombAim.id) return;
+    bombAim.id = null;
+    if (bombAim.fromButton) state.bombTargeting = bombAim.wasArmed;
+    state.hoverCell = { r: -1, c: -1 };
+    updateAllUI();
+});
+
 boardCanvas.addEventListener('pointermove', (e) => {
     if (state.isPaused || state.drag.active) return;
     state.hoverCell = getCellFromPointer(e.clientX, e.clientY);
@@ -3934,11 +3985,6 @@ boardCanvas.addEventListener('click', (e) => {
     sfx.unlock();
     const { r, c } = getCellFromPointer(e.clientX, e.clientY);
     if (r < 0 || c < 0) return;
-
-    if (state.bombTargeting) {
-        detonateBombAt(r, c);
-        return;
-    }
 
     if (state.selectedSlot !== null && state.tray[state.selectedSlot]) {
         placePieceOnBoard(state.selectedSlot, r, c);
