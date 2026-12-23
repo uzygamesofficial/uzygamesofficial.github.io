@@ -676,6 +676,12 @@
             50% { transform: scale(1.03); box-shadow: 0 0 22px 5px rgba(251, 191, 36, 0.55); }
         }
 
+        @keyframes bombHint {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.7); }
+            50% { box-shadow: 0 0 18px 5px rgba(251, 113, 133, 0.75); }
+        }
+        .bomb-hint { animation: bombHint 0.9s ease-in-out infinite; border-color: #fb7185 !important; }
+
         /* ONLINE LEADERBOARD */
         #modal-lb { z-index: 60; }
         .lb-name-row { display: flex; gap: 8px; }
@@ -1421,6 +1427,30 @@ const PERK_CATALOG = [
     }
 ];
 
+// TEST ADDRESS ONLY: testers sharing one phone each get their own profile (tips, best score, name).
+// Opening a link with another ?p= number stores the current profile and loads that tester's.
+(() => {
+    if (!/relic-blast-deneme/.test(location.pathname)) return;
+    const p = parseInt(new URLSearchParams(location.search).get('p'), 10);
+    if (!(p >= 1 && p <= 99)) return;
+    const pre = 'relic_blast_';
+    try {
+        const owner = localStorage.getItem(pre + 'prof_owner') || '1';
+        if (owner !== String(p)) {
+            const next = JSON.parse(localStorage.getItem(`${pre}prof_${p}`) || '{}');
+            const saved = {};
+            ['best', 'tips', 'name', 'pid', 'lb_best', 'lb_sent'].forEach(k => {
+                const val = localStorage.getItem(pre + k);
+                if (val !== null) saved[k] = val;
+                if (next[k] !== undefined) localStorage.setItem(pre + k, next[k]);
+                else localStorage.removeItem(pre + k);
+            });
+            localStorage.setItem(`${pre}prof_${owner}`, JSON.stringify(saved));
+        }
+        localStorage.setItem(pre + 'prof_owner', String(p));
+    } catch (_) {}
+})();
+
 // 4. BILINGUAL DICTIONARY (DEFAULT: ENGLISH FOR CRAZYGAMES GLOBAL AUDIENCE)
 const I18N = {
     en: {
@@ -1428,6 +1458,8 @@ const I18N = {
         nearIce: (n) => `🧊 So close! Only ${n} ice left!`,
         nearBest: (n) => `⭐ Just ${n} points from your best!`,
         newBest: '🎉 New personal best!',
+        tipBomb: '💣 Few moves left! Tap Bomb, then tap the ice!',
+        statusBombHint: '💣 Try your Bomb on the ice!',
         lbBtn: '🏆 Leaderboard',
         lbBtnSave: '🏆 Save Your Score',
         lbTitle: '🏆 Leaderboard',
@@ -1514,6 +1546,8 @@ const I18N = {
         nearIce: (n) => `🧊 Az kalmıştı! Sadece ${n} buz kaldı!`,
         nearBest: (n) => `⭐ Rekoruna sadece ${n} puan kaldı!`,
         newBest: '🎉 Yeni rekorun!',
+        tipBomb: '💣 Hamlen azaldı! Önce Bomba\'ya, sonra buza dokun!',
+        statusBombHint: '💣 Bombayı buzda dene!',
         lbBtn: '🏆 Skor Tablosu',
         lbBtnSave: '🏆 Skorunu Kaydet',
         lbTitle: '🏆 Skor Tablosu',
@@ -1813,6 +1847,7 @@ function startNewGame() {
     lbRecordRun(); // a run ended from the pause menu counts too
     state.score = 0;
     state.bestAtRunStart = state.bestScore;
+    bombTipStage = 0;
     state.stage = 1;
     state.nextPerkScoreThreshold = 1000;
     state.reviveUsedThisRun = false;
@@ -2221,6 +2256,8 @@ function placePieceOnBoard(slotIdx, startR, startC) {
     renderTrayCanvases();
     updateAllUI();
 
+    maybeShowBombTip();
+
     // FIX: stage move limit
     if (state.movesLeft <= 0 && !state.stageClearing) {
         triggerGameOver('moves');
@@ -2553,6 +2590,19 @@ function triggerGravityPulse() {
     if (movedCount === 0) checkGameOverCondition();
 }
 
+// Few moves left, ice still there, and a bomb is waiting
+function bombWouldHelp() {
+    return !state.coach && !state.stageClearing && state.bombCharges > 0 &&
+        state.movesLeft > 0 && state.movesLeft <= 7 && remainingIce() > 0;
+}
+let bombTipStage = 0;
+function maybeShowBombTip() {
+    // The banner is only for players who have never used a bomb, once per stage
+    if (seenTips.bomb || bombTipStage === state.stage || !bombWouldHelp()) return;
+    bombTipStage = state.stage;
+    showStageBanner(t().tipBomb, 6000);
+}
+
 function toggleBombMode() {
     if (state.isPaused || state.coach) return;
     if (state.bombCharges <= 0) {
@@ -2576,6 +2626,7 @@ function detonateBombAt(centerR, centerC) {
     if (state.bombCharges <= 0) return;
     state.bombCharges--;
     playLog.bomb++;
+    if (!seenTips.bomb) markTipSeen('bomb');
     if (state.passives.combo.bomb_recoil) gainMoves(1);
     state.bombTargeting = false;
     sfx.explosion();
@@ -3062,7 +3113,7 @@ function logStageEnd(res, movesLeft = state.movesLeft) {
         headers: { 'Content-Type': 'application/json' },
         keepalive: true, // still sent when the page is closing
         body: JSON.stringify({
-            v: 5, p: playLog.p, run: playLog.run, stage: state.stage, res,
+            v: 7, p: playLog.p, run: playLog.run, stage: state.stage, res,
             ml: Math.max(0, movesLeft), mt: playLog.total,
             fill: state.grid.flat().filter(Boolean).length,
             ice: remainingIce(),
@@ -3159,7 +3210,7 @@ function updateAllUI() {
     } else {
         comboPill.classList.remove('active');
         statusTip.style.display = 'block';
-        statusTip.textContent = state.bombTargeting ? tr.statusBomb : tr.statusDefault;
+        statusTip.textContent = state.bombTargeting ? tr.statusBomb : (bombWouldHelp() ? tr.statusBombHint : tr.statusDefault);
     }
 
     const badgesEl = document.getElementById('ui-passive-badges');
@@ -3200,6 +3251,7 @@ function updateAllUI() {
         showStageBanner(tr.tipGift, 5000);
     }
     btnBomb.classList.toggle('bomb-active', state.bombTargeting);
+    btnBomb.classList.toggle('bomb-hint', !state.bombTargeting && bombWouldHelp());
     document.getElementById('badge-bomb').textContent = state.bombCharges;
     if (state.bombCharges <= 0) {
         document.getElementById('bomb-subtext').textContent = state.giftAvailable ? tr.bombGiftSub : tr.emptySub;
