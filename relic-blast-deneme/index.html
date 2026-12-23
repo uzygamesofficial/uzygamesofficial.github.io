@@ -892,6 +892,7 @@
         <div>
             <h2 id="over-title" style="font-size:23px; font-weight:900; color:#fff;">Out of Moves!</h2>
             <p id="over-desc" style="font-size:12px; color:#94a3b8; margin-top:4px;">None of your remaining pieces fit on the board.</p>
+            <p id="over-near" style="font-size:15px; font-weight:900; color:#fcd34d; line-height:1.4; white-space:pre-line;"></p>
         </div>
         <div class="stats-trio">
             <div>
@@ -1363,6 +1364,9 @@ const PERK_CATALOG = [
 const I18N = {
     en: {
         langLabel: '🌐 EN / TR',
+        nearIce: (n) => `🧊 So close! Only ${n} ice left!`,
+        nearBest: (n) => `⭐ Just ${n} points from your best!`,
+        newBest: '🎉 New personal best!',
         lbBtn: '🏆 Leaderboard',
         lbBtnSave: '🏆 Save Your Score',
         lbTitle: '🏆 Leaderboard',
@@ -1444,6 +1448,9 @@ const I18N = {
     },
     tr: {
         langLabel: '🌐 TR / EN',
+        nearIce: (n) => `🧊 Az kalmıştı! Sadece ${n} buz kaldı!`,
+        nearBest: (n) => `⭐ Rekoruna sadece ${n} puan kaldı!`,
+        newBest: '🎉 Yeni rekorun!',
         lbBtn: '🏆 Skor Tablosu',
         lbBtnSave: '🏆 Skorunu Kaydet',
         lbTitle: '🏆 Skor Tablosu',
@@ -1564,6 +1571,7 @@ const state = {
 
     score: 0,
     bestScore: loadBestScore(),
+    bestAtRunStart: 0,
     stage: 1,
     nextPerkScoreThreshold: 1000,
     reviveUsedThisRun: false,
@@ -1734,6 +1742,7 @@ function startNewGame() {
     logStageEnd('quit');
     lbRecordRun(); // a run ended from the pause menu counts too
     state.score = 0;
+    state.bestAtRunStart = state.bestScore;
     state.stage = 1;
     state.nextPerkScoreThreshold = 1000;
     state.reviveUsedThisRun = false;
@@ -2012,9 +2021,10 @@ function setupStage(stageNum, clearBoard = false) {
 
     // NEW: move limit per stage. More ice layers = more moves; later stages get tighter.
     const iceLayers = state.relics.reduce((sum, rel) => sum + state.ice[rel.r][rel.c], 0);
-    // Tuning: stage 1 ≈ 25 moves, stage 2 ≈ 38, late stages ≈ 32 (tested with a simple bot).
+    // Tuning: stage 1 ≈ 30 moves, stage 2 ≈ 38, late stages ≈ 32 (tested with a simple bot).
     const movesPerLayer = Math.max(2.5, 5 - 0.3 * (stageNum - 1));
-    state.movesLeft = Math.round((10 + iceLayers * movesPerLayer + stonesPlaced * 2) * moveTightness(stageNum));
+    const starterMoves = stageNum === 1 ? 5 : 0; // play-test: stage 1 was tighter than stages 2-4
+    state.movesLeft = starterMoves + Math.round((10 + iceLayers * movesPerLayer + stonesPlaced * 2) * moveTightness(stageNum));
 
     logStageStart(stageNum);
 
@@ -2675,6 +2685,22 @@ function canPieceFitWithRotation(piece) {
     return false;
 }
 
+function remainingIce() {
+    return state.relics.reduce((n, rel) => n + (rel.rescued ? 0 : state.ice[rel.r][rel.c]), 0);
+}
+// Shown only when it is true: little ice left, a new record, or a score near the record
+function nearMissText() {
+    const tr = t();
+    const lines = [];
+    const ice = remainingIce();
+    if (ice >= 1 && ice <= 3) lines.push(tr.nearIce(ice));
+    const best = state.bestAtRunStart;
+    const gap = best - state.score;
+    if (best > 0 && gap < 0) lines.push(tr.newBest);
+    else if (gap > 0 && gap <= best * 0.25) lines.push(tr.nearBest(gap.toLocaleString(state.lang)));
+    return lines.join('\n');
+}
+
 // reason: 'space' (no piece fits) or 'moves' (stage move limit reached)
 function triggerGameOver(reason) {
     setTimeout(() => {
@@ -2686,6 +2712,7 @@ function triggerGameOver(reason) {
         document.getElementById('over-title').textContent = reason === 'moves' ? t().overTitleMoves : t().overTitle;
         document.getElementById('over-desc').textContent = reason === 'moves' ? t().overDescMoves : t().overDesc;
         document.getElementById('btn-rewarded-continue').textContent = reason === 'moves' ? t().rewardMovesBtn : t().rewardContinueBtn;
+        document.getElementById('over-near').textContent = nearMissText();
         document.getElementById('over-score').textContent = state.score;
         document.getElementById('over-stage').textContent = state.stage;
         document.getElementById('over-best').textContent = state.bestScore;
@@ -2932,10 +2959,10 @@ function logStageEnd(res, movesLeft = state.movesLeft) {
         headers: { 'Content-Type': 'application/json' },
         keepalive: true, // still sent when the page is closing
         body: JSON.stringify({
-            v: 1, p: playLog.p, run: playLog.run, stage: state.stage, res,
+            v: 2, p: playLog.p, run: playLog.run, stage: state.stage, res,
             ml: Math.max(0, movesLeft), mt: playLog.total,
             fill: state.grid.flat().filter(Boolean).length,
-            ice: state.relics.reduce((n, rel) => n + (rel.rescued ? 0 : state.ice[rel.r][rel.c]), 0),
+            ice: remainingIce(),
             bomb: playLog.bomb, grav: playLog.grav, rot: playLog.rot, coach: playLog.coach,
             rev: state.reviveUsedThisRun ? 1 : 0,
             sec: Math.min(99999, Math.round((Date.now() - playLog.start) / 1000)),
