@@ -664,6 +664,18 @@
             padding: 10px;
         }
 
+        #btn-rewarded-continue {
+            white-space: pre-line;
+            font-size: 12px;
+            line-height: 1.5;
+            animation: giftPulse 1.3s ease-in-out infinite;
+        }
+        #btn-rewarded-continue::first-line { font-size: 19px; font-weight: 900; }
+        @keyframes giftPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.6); }
+            50% { transform: scale(1.03); box-shadow: 0 0 22px 5px rgba(251, 191, 36, 0.55); }
+        }
+
         /* ONLINE LEADERBOARD */
         #modal-lb { z-index: 60; }
         .lb-name-row { display: flex; gap: 8px; }
@@ -1391,7 +1403,7 @@ const I18N = {
         statusRotate: '↻ No space! Rotate a piece to make it fit.',
         overTitleMoves: 'Out of Moves!',
         overDescMoves: 'The stage move limit ran out before all relics were rescued.',
-        rewardMovesBtn: '🎁 One-Time Gift: +5 Moves',
+        rewardMovesBtn: '🎁 CONTINUE\nOne-time gift: +5 moves',
         statusDefault: 'Clear lines over the ice to rescue golden relics!',
         statusBomb: '🎯 Tap any tile on the board to detonate!',
         statusDanger: '⚠️ No space left! Use Bomb or Gravity!',
@@ -1433,7 +1445,7 @@ const I18N = {
         scoreRewardTag: (pts) => `${pts} Score Milestone!`,
         overTitle: 'Out of Moves!',
         overDesc: 'None of your remaining pieces fit on the board.',
-        rewardContinueBtn: '🎁 One-Time Gift: Clear Center & Continue',
+        rewardContinueBtn: '🎁 CONTINUE\nOne-time gift: clears the center',
         playAgainBtn: 'Play Again',
         level1Banner: 'Break the ice over the glowing relics!',
         stageBanner: (s, count) => `Stage ${s}: Rescue ${count} Relics in ${state.movesLeft} moves!`,
@@ -1475,7 +1487,7 @@ const I18N = {
         statusRotate: '↻ Yer yok! Bir parçayı döndürürsen sığar.',
         overTitleMoves: 'Hamlen Bitti!',
         overDescMoves: 'Tüm kalıntıları kurtarmadan bölümün hamle hakkı bitti.',
-        rewardMovesBtn: '🎁 Tek Seferlik Hediye: +5 Hamle',
+        rewardMovesBtn: '🎁 DEVAM ET\nTek seferlik hediye: +5 hamle',
         statusDefault: 'Buzun üstünde çizgi temizleyip kalıntıları kurtar!',
         statusBomb: '🎯 Bomba için tahtada bir kareye dokun!',
         statusDanger: '⚠️ Yer kalmadı! Bomba veya Yerçekimi kullan!',
@@ -1517,7 +1529,7 @@ const I18N = {
         scoreRewardTag: (pts) => `${pts} Puan Ödülü!`,
         overTitle: 'Hamle Kalmadı!',
         overDesc: 'Elindeki bloklar tahtadaki hiçbir boşluğa sığmıyor.',
-        rewardContinueBtn: '🎁 Tek Seferlik Hediye: Ortayı Temizle, Devam Et',
+        rewardContinueBtn: '🎁 DEVAM ET\nTek seferlik hediye: ortayı temizler',
         playAgainBtn: 'Tekrar Oyna',
         level1Banner: 'Parlayan kalıntıların üzerindeki buzu kır!',
         stageBanner: (s, count) => `Bölüm ${s}: ${state.movesLeft} hamlede ${count} kalıntı kurtar!`,
@@ -1537,7 +1549,10 @@ function detectInitialLang() {
         const saved = localStorage.getItem('relic_blast_lang');
         if (saved === 'tr' || saved === 'en') return saved;
     } catch (_) {}
-    return 'en'; // CrazyGames global default
+    // First visit: ?lang=tr / ?lang=en in the link, otherwise the phone's language
+    const asked = new URLSearchParams(location.search).get('lang');
+    if (asked === 'tr' || asked === 'en') return asked;
+    return /^tr/i.test(navigator.language || '') ? 'tr' : 'en';
 }
 
 function t() {
@@ -2719,6 +2734,8 @@ function triggerGameOver(reason) {
 
         const reviveBtn = document.getElementById('btn-rewarded-continue');
         reviveBtn.style.display = state.reviveUsedThisRun ? 'none' : 'block';
+        // While the gift is there, it is the main button
+        document.getElementById('btn-restart').className = state.reviveUsedThisRun ? 'primary-cta' : 'secondary-cta';
 
         logStageEnd(reason);
         lbRecordRun();
@@ -2959,7 +2976,7 @@ function logStageEnd(res, movesLeft = state.movesLeft) {
         headers: { 'Content-Type': 'application/json' },
         keepalive: true, // still sent when the page is closing
         body: JSON.stringify({
-            v: 2, p: playLog.p, run: playLog.run, stage: state.stage, res,
+            v: 4, p: playLog.p, run: playLog.run, stage: state.stage, res,
             ml: Math.max(0, movesLeft), mt: playLog.total,
             fill: state.grid.flat().filter(Boolean).length,
             ice: remainingIce(),
