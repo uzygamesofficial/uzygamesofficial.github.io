@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>RELIC BLAST — Ice & Relic Excavation Puzzle</title>
-    <!-- CrazyGames HTML5 SDK v3 -->
     <style>
         :root {
             --bg-top: #1e293b;
@@ -52,6 +51,11 @@
             padding: clamp(6px, 1.5vh, 12px) clamp(8px, 2vw, 14px);
             gap: clamp(4px, 1vh, 8px);
             position: relative;
+        }
+
+        /* Blur behind panels is slow on phones and tablets */
+        @media (pointer: coarse) {
+            .glass-panel, .overlay-backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
         }
 
         .glass-panel {
@@ -169,6 +173,27 @@
 
         .icon-btn:hover { background: rgba(51, 65, 85, 0.95); }
         .icon-btn:active { transform: scale(0.92); }
+
+        /* Narrow phones: keep the pause button inside the bar */
+        .hud-bar { gap: 6px; }
+        .header-actions { flex-shrink: 0; }
+        @media (max-width: 480px) {
+            .hud-bar { padding-left: 8px; padding-right: 8px; }
+            .score-group { gap: 6px; min-width: 0; }
+            .hud-label { font-size: 8px; letter-spacing: 0.02em; }
+            .hud-score-val { font-size: 17px; }
+            .hud-best-val { font-size: 13px; }
+            .stage-pill { gap: 5px; padding: 4px 6px; }
+            .relic-row { gap: 3px; }
+            .header-actions { gap: 4px; }
+            .icon-btn { width: 32px; height: 32px; }
+        }
+        @media (max-width: 385px) {
+            .hud-bar .v-divider { display: none; }
+            .hud-score-val { font-size: 15px; }
+            .hud-best-val { font-size: 12px; }
+            #hud-relic-icon { font-size: 13px !important; }
+        }
 
         .sub-hud {
             display: flex;
@@ -465,40 +490,6 @@
             -webkit-text-fill-color: transparent;
         }
 
-        .guide-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            text-align: center;
-        }
-
-        .guide-item {
-            background: rgba(30, 41, 59, 0.72);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 12px;
-            padding: 8px 6px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            position: relative;
-        }
-
-        .guide-step-num {
-            position: absolute;
-            top: 4px;
-            left: 5px;
-            font-size: 9px;
-            font-weight: 900;
-            color: #38bdf8;
-            background: rgba(2, 6, 23, 0.65);
-            padding: 1px 4px;
-            border-radius: 4px;
-        }
-
-        .guide-icon { font-size: 20px; margin-top: 2px; }
-        .guide-text { font-size: 10px; color: #cbd5e1; line-height: 1.2; }
-        .guide-text strong { color: #fff; display: block; font-size: 10.5px; margin-bottom: 1px; }
 
         .lang-toggle-bar {
             display: flex;
@@ -540,13 +531,48 @@
             display: flex;
             align-items: center;
             gap: 6px;
-            white-space: nowrap;
-            font-size: 11.5px;
+            width: max-content;
+            max-width: 94%;
+            text-align: center;
+            font-size: 12.5px;
             font-weight: 800;
             color: #fef08a;
             opacity: 0;
             transition: opacity 0.3s ease, transform 0.3s ease;
         }
+
+        #coach-hand {
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 30;
+            font-size: 38px;
+            line-height: 1;
+            pointer-events: none;
+            opacity: 0;
+            filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
+        }
+
+        #btn-skip-coach {
+            display: none;
+            flex-shrink: 0;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(30, 41, 59, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .coaching #btn-skip-coach { display: block; }
+        .coaching .action-bar { opacity: 0.35; pointer-events: none; }
+
+        @keyframes giftPulse {
+            0%, 100% { box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+            50% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.85); border-color: #fbbf24; }
+        }
+        .gift-pulse { animation: giftPulse 1.1s ease-in-out infinite; }
 
         #stage-banner.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
         #stage-banner.hidden-up { opacity: 0; transform: translateX(-50%) translateY(-8px); }
@@ -641,6 +667,62 @@
             border-radius: 14px;
             padding: 10px;
         }
+
+        #btn-rewarded-continue {
+            white-space: pre-line;
+            font-size: 12px;
+            line-height: 1.5;
+            animation: giftPulse 1.3s ease-in-out infinite;
+        }
+        #btn-rewarded-continue::first-line { font-size: 19px; font-weight: 900; }
+        @keyframes giftPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.6); }
+            50% { transform: scale(1.03); box-shadow: 0 0 22px 5px rgba(251, 191, 36, 0.55); }
+        }
+
+        @keyframes bombHint {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.7); }
+            50% { box-shadow: 0 0 18px 5px rgba(251, 113, 133, 0.75); }
+        }
+        .bomb-hint { animation: bombHint 0.9s ease-in-out infinite; border-color: #fb7185 !important; }
+
+        /* ONLINE LEADERBOARD */
+        #modal-lb { z-index: 60; }
+        .lb-name-row { display: flex; gap: 8px; }
+        .lb-name-row.hidden, #lb-myname.hidden { display: none; }
+        #lb-name {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: #020617;
+            color: #fff;
+            font: inherit;
+            font-size: 16px; /* below 16px iPhones zoom in on focus */
+            font-weight: 700;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        #lb-save { width: auto; padding: 10px 16px; font-size: 14px; }
+        .lb-list { display: flex; flex-direction: column; gap: 4px; min-height: 60px; }
+        .lb-row {
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr) auto auto;
+            gap: 8px;
+            align-items: center;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: rgba(2, 6, 23, 0.6);
+            font-size: 13px;
+            font-weight: 800;
+            color: #e2e8f0;
+            text-align: left;
+        }
+        .lb-row.me { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(251, 191, 36, 0.5); }
+        .lb-row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lb-row .s { color: #7dd3fc; font-size: 11px; }
+        .lb-row .p { color: #fcd34d; }
     </style>
 </head>
 <body>
@@ -709,6 +791,7 @@
                 <span id="ui-status-tip" class="status-tip">Break the ice to rescue golden relics!</span>
             </div>
             <div id="ui-passive-badges" class="passive-badges"></div>
+            <button id="btn-skip-coach">Skip ›</button>
         </div>
     </header>
 
@@ -774,6 +857,8 @@
     </footer>
 </div>
 
+<div id="coach-hand" aria-hidden="true">👆</div>
+
 <!-- START SCREEN -->
 <div id="modal-start" class="overlay-backdrop">
     <div class="modal-card">
@@ -787,25 +872,8 @@
             <p id="start-desc" style="font-size:12px; color:#94a3b8; margin-top:4px;">No time pressure. Plan your moves, shatter ice, and rescue ancient relics!</p>
         </div>
 
-        <div class="guide-grid">
-            <div class="guide-item">
-                <span class="guide-step-num">1</span>
-                <span class="guide-icon">🧩</span>
-                <div id="guide-step-1" class="guide-text"><strong>Clear Lines</strong>Place blocks to complete rows & columns.</div>
-            </div>
-            <div class="guide-item">
-                <span class="guide-step-num">2</span>
-                <span class="guide-icon">❄️</span>
-                <div id="guide-step-2" class="guide-text"><strong>Shatter Ice</strong>Crack the ice covering glowing relics.</div>
-            </div>
-            <div class="guide-item">
-                <span class="guide-step-num">3</span>
-                <span class="guide-icon">🏺</span>
-                <div id="guide-step-3" class="guide-text"><strong>Rescue Relics</strong>Uncover every relic to clear the stage!</div>
-            </div>
-        </div>
-
         <button id="btn-start-game" class="primary-cta">PLAY</button>
+        <button id="btn-lb-start" class="secondary-cta">🏆 Leaderboard</button>
     </div>
 </div>
 
@@ -820,6 +888,7 @@
         <div style="display:flex; flex-direction:column; gap:8px;">
             <button id="btn-resume" class="primary-cta">Resume</button>
             <button id="btn-pause-restart" class="secondary-cta">Restart Run</button>
+            <button id="btn-howto" class="secondary-cta">How to Play</button>
         </div>
     </div>
 </div>
@@ -845,6 +914,7 @@
         <div>
             <h2 id="over-title" style="font-size:23px; font-weight:900; color:#fff;">Out of Moves!</h2>
             <p id="over-desc" style="font-size:12px; color:#94a3b8; margin-top:4px;">None of your remaining pieces fit on the board.</p>
+            <p id="over-near" style="font-size:15px; font-weight:900; color:#fcd34d; line-height:1.4; white-space:pre-line;"></p>
         </div>
         <div class="stats-trio">
             <div>
@@ -861,9 +931,27 @@
             </div>
         </div>
         <div style="display:flex; flex-direction:column; gap:8px;">
-            <button id="btn-rewarded-continue" class="rewarded-cta">🎬 Watch Ad to Clear Center & Continue</button>
+            <button id="btn-rewarded-continue" class="rewarded-cta">🎁 One-Time Gift: Clear Center & Continue</button>
             <button id="btn-restart" class="primary-cta">Play Again</button>
+            <button id="btn-lb-over" class="secondary-cta">🏆 Leaderboard</button>
         </div>
+    </div>
+</div>
+
+<!-- ONLINE LEADERBOARD MODAL -->
+<div id="modal-lb" class="overlay-backdrop hidden">
+    <div class="modal-card" style="max-width: 350px;">
+        <h2 id="lb-title" style="font-size:22px; font-weight:900; color:#fff;">Leaderboard</h2>
+        <div>
+            <p id="lb-myname" class="hidden" style="font-size:15px; font-weight:800; color:#fcd34d;"></p>
+            <div id="lb-name-row" class="lb-name-row">
+                <input id="lb-name" maxlength="14" autocomplete="off" spellcheck="false">
+                <button id="lb-save" class="primary-cta">Save</button>
+            </div>
+            <p id="lb-hint" style="font-size:11px; color:#94a3b8; margin-top:6px;"></p>
+        </div>
+        <div id="lb-list" class="lb-list"></div>
+        <button id="lb-close" class="secondary-cta">Close</button>
     </div>
 </div>
 
@@ -1173,6 +1261,22 @@ const GEM_THEMES = [
     { id: 'blue',    main: '#3b82f6', light: '#93c5fd', dark: '#1d4ed8' }
 ];
 
+// Stone obstacle: never moves, does not count as filled, breaks when a line clears next to it.
+const STONE_THEME = { id: 'stone', main: '#7c8798', light: '#c3cad6', dark: '#454e5e' };
+const STONE_FIRST_STAGE = 4;
+function stoneCountForStage(stageNum) {
+    if (stageNum < STONE_FIRST_STAGE) return 0;
+    return Math.min(5, 2 + Math.floor((stageNum - STONE_FIRST_STAGE) / 2));
+}
+// Stages 1-3 are relaxed; from stage 4 on the move limit tightens step by step.
+function moveTightness(stageNum) {
+    // After stage 13 it keeps tightening slowly, so strong card builds also reach an end.
+    return Math.max(0.3, Math.max(0.5, 1 - 0.05 * Math.max(0, stageNum - 3)) - 0.02 * Math.max(0, stageNum - 13));
+}
+function isFilled(cell) {
+    return cell !== null && !cell.stone;
+}
+
 const PIECE_LIBRARY = [
     { matrix: [[1]], tier: 'tiny' },
     { matrix: [[1, 1]], tier: 'tiny' },
@@ -1276,13 +1380,106 @@ const PERK_CATALOG = [
             en: 'Adds +1 charge to the 3x3 area-clearing Bomb ability.',
             tr: 'Tahtada istediğin 3x3 alanı temizleyen Bomba yeteneğine +1 hak ekler.'
         }
+    },
+    {
+        id: 'bomb_recoil',
+        combo: true, // works together with other cards; one per run
+        title: { en: 'Recoil', tr: 'Geri Tepme' },
+        icon: '💥',
+        badge: { en: '+1 Move', tr: '+1 Hamle' },
+        bg: 'linear-gradient(135deg, #fb7185, #ea580c)',
+        desc: {
+            en: 'Every Bomb you use gives you +1 move.',
+            tr: 'Kullandığın her Bomba sana +1 hamle verir.'
+        }
+    },
+    {
+        id: 'ice_quake',
+        combo: true, // works together with other cards; one per run
+        title: { en: 'Ice Quake', tr: 'Buz Depremi' },
+        icon: '🌋',
+        badge: { en: 'Gravity', tr: 'Yerçekimi' },
+        bg: 'linear-gradient(135deg, #818cf8, #0891b2)',
+        desc: {
+            en: 'Every Gravity Pulse also cracks 1 random iced tile.',
+            tr: 'Her Yerçekimi Dalgası rastgele 1 buzlu kareyi de çatlatır.'
+        }
+    },
+    {
+        id: 'chain_master',
+        combo: true, // works together with other cards; one per run
+        title: { en: 'Chain Master', tr: 'Zincir Ustası' },
+        icon: '🔗',
+        badge: { en: '+1 Move', tr: '+1 Hamle' },
+        bg: 'linear-gradient(135deg, #a3e635, #059669)',
+        desc: {
+            en: 'Clear 2 or more lines at once to get +1 move.',
+            tr: 'Aynı anda 2 ya da daha çok çizgi silince +1 hamle kazanırsın.'
+        }
+    },
+    {
+        id: 'relic_hunter',
+        combo: true, // works together with other cards; one per run
+        title: { en: 'Relic Hunter', tr: 'Kalıntı Avcısı' },
+        icon: '🏺',
+        badge: { en: 'Bombs', tr: 'Bomba' },
+        bg: 'linear-gradient(135deg, #fcd34d, #b45309)',
+        desc: {
+            en: 'Every 4 relics you rescue give you +1 Bomb.',
+            tr: 'Kurtardığın her 4 kalıntı sana +1 Bomba verir.'
+        }
     }
 ];
+
+// TEST ADDRESS ONLY: testers sharing one phone each get their own profile (tips, best score, name).
+// Opening a link with another ?p= number stores the current profile and loads that tester's.
+(() => {
+    if (!/relic-blast-deneme/.test(location.pathname)) return;
+    const p = parseInt(new URLSearchParams(location.search).get('p'), 10);
+    if (!(p >= 1 && p <= 99)) return;
+    const pre = 'relic_blast_';
+    try {
+        const owner = localStorage.getItem(pre + 'prof_owner') || '1';
+        if (owner !== String(p)) {
+            const next = JSON.parse(localStorage.getItem(`${pre}prof_${p}`) || '{}');
+            const saved = {};
+            ['best_v2', 'tips', 'name', 'pid', 'lb_best', 'lb_sent'].forEach(k => {
+                const val = localStorage.getItem(pre + k);
+                if (val !== null) saved[k] = val;
+                if (next[k] !== undefined) localStorage.setItem(pre + k, next[k]);
+                else localStorage.removeItem(pre + k);
+            });
+            localStorage.setItem(`${pre}prof_${owner}`, JSON.stringify(saved));
+        }
+        localStorage.setItem(pre + 'prof_owner', String(p));
+    } catch (_) {}
+})();
 
 // 4. BILINGUAL DICTIONARY (DEFAULT: ENGLISH FOR CRAZYGAMES GLOBAL AUDIENCE)
 const I18N = {
     en: {
         langLabel: '🌐 EN / TR',
+        nearIce: (n) => `🧊 So close! Only ${n} ice left!`,
+        nearBest: (n) => `⭐ Just ${n} points from your best!`,
+        newBest: '🎉 New personal best!',
+        tipBomb: '💣 Few moves left! Tap Bomb, then tap the ice!',
+        statusBombHint: '💣 Try your Bomb on the ice!',
+        lbBtn: '🏆 Leaderboard',
+        lbBtnSave: '🏆 Save Your Score',
+        lbTitle: '🏆 Leaderboard',
+        lbName: 'Nickname',
+        lbSave: 'Save',
+        lbHint: 'You cannot change this name later. Everyone can see it, so please do not use your real name.',
+        lbMyName: (n) => `Your name: ${n}`,
+        lbNameBad: 'Type a nickname first.',
+        lbSaved: 'Saved!',
+        lbNoRun: 'Name saved. Your score is added after your next game.',
+        lbSendFail: 'Score could not be sent. It will be tried again after your next game.',
+        lbLoading: 'Loading...',
+        lbEmpty: 'No scores yet. Be the first!',
+        lbFail: 'Scores could not be loaded. Check your connection.',
+        lbStage: 'St.',
+        lbClose: 'Close',
         score: 'Score',
         best: 'Best',
         stage: 'Stage',
@@ -1291,7 +1488,7 @@ const I18N = {
         statusRotate: '↻ No space! Rotate a piece to make it fit.',
         overTitleMoves: 'Out of Moves!',
         overDescMoves: 'The stage move limit ran out before all relics were rescued.',
-        rewardMovesBtn: '🎬 Watch Ad for +5 Moves',
+        rewardMovesBtn: '🎁 CONTINUE\nOne-time gift: +5 moves',
         statusDefault: 'Clear lines over the ice to rescue golden relics!',
         statusBomb: '🎯 Tap any tile on the board to detonate!',
         statusDanger: '⚠️ No space left! Use Bomb or Gravity!',
@@ -1299,19 +1496,29 @@ const I18N = {
         legendHtml: '<span>❄️ <strong style="color:#7dd3fc;">Ice:</strong> Clear lines over it</span><span>🔥 <strong style="color:#fdba74;">Nova:</strong> 3x3 Blast</span><span>⚡ <strong style="color:#fde047;">Arc:</strong> Zap 3 Tiles</span>',
         rotateTitle: 'Rotate',
         rotateSub: 'Turn 90°',
-        rotateAdSub: '🎬 +2 Ad',
+        rotateGiftSub: '🎁 +2 Gift',
+        emptySub: 'Used up',
+        giftUsed: '🎁 Next gift: next stage',
+        statusGift: '🎁 No space! Tap Bomb for your free gift.',
+        tipDrag: 'Drag the piece into the gap!',
+        tipDrag2: 'Now fill the row over the relic!',
+        tipThick: 'Thick ice marked 2 needs two hits!',
+        tipAgain: 'It cracked! One more hit!',
+        tipDone: 'You got it! All relics rescued!',
+        skipBtn: 'Skip ›',
+        howToBtn: 'How to Play',
+        tipGift: 'Used up? Take your 1 free gift!',
+        stoneBanner: '🪨 New: Stone! Clear a line next to it.',
+        floatStone: (pts) => `🪨 +${pts}`,
         gravityTitle: 'Gravity',
         gravityReady: 'Ready!',
         gravityCharge: (pct) => `${pct}% Charged`,
         bombTitle: 'Bomb',
         bombTarget: 'Pick Target',
         bombArea: '3x3 Blast',
-        bombAdSub: '🎬 +1 Ad',
+        bombGiftSub: '🎁 +1 Gift',
         startSubtitle: 'Ice & Relic Excavation Puzzle',
         startDesc: 'No time pressure. Plan your moves, shatter ice, and rescue ancient relics!',
-        guide1: '<strong>Clear Lines</strong>Place blocks to complete rows & columns.',
-        guide2: '<strong>Shatter Ice</strong>Clear a row or column through the ice to crack it.',
-        guide3: '<strong>Rescue Relics</strong>Uncover every relic to clear the stage!',
         playBtn: 'PLAY',
         pauseTitle: 'Game Paused',
         pauseDesc: 'Resume your excavation anytime or start a fresh run.',
@@ -1323,7 +1530,7 @@ const I18N = {
         scoreRewardTag: (pts) => `${pts} Score Milestone!`,
         overTitle: 'Out of Moves!',
         overDesc: 'None of your remaining pieces fit on the board.',
-        rewardContinueBtn: '🎬 Watch Ad to Clear Center & Continue',
+        rewardContinueBtn: '🎁 CONTINUE\nOne-time gift: clears the center',
         playAgainBtn: 'Play Again',
         level1Banner: 'Break the ice over the glowing relics!',
         stageBanner: (s, count) => `Stage ${s}: Rescue ${count} Relics in ${state.movesLeft} moves!`,
@@ -1334,10 +1541,33 @@ const I18N = {
         floatCombo: (c, pts) => `COMBO x${c}! +${pts}`,
         floatGreat: (pts) => `AWESOME! +${pts}`,
         floatStageClear: (s, pts) => `✨ STAGE ${s} CLEAR! +${pts}`,
+        floatMoves: (n) => `👣 +${n} ${n === 1 ? 'MOVE' : 'MOVES'}`,
+        floatBomb: '💣 +1 BOMB',
         floatRevive: '✨ SECOND CHANCE!'
     },
     tr: {
         langLabel: '🌐 TR / EN',
+        nearIce: (n) => `🧊 Az kalmıştı! Sadece ${n} buz kaldı!`,
+        nearBest: (n) => `⭐ Rekoruna sadece ${n} puan kaldı!`,
+        newBest: '🎉 Yeni rekorun!',
+        tipBomb: '💣 Hamlen azaldı! Önce Bomba\'ya, sonra buza dokun!',
+        statusBombHint: '💣 Bombayı buzda dene!',
+        lbBtn: '🏆 Skor Tablosu',
+        lbBtnSave: '🏆 Skorunu Kaydet',
+        lbTitle: '🏆 Skor Tablosu',
+        lbName: 'Takma ad',
+        lbSave: 'Kaydet',
+        lbHint: 'Bu ad sonra değiştirilemez. Herkes görür, lütfen gerçek adını yazma.',
+        lbMyName: (n) => `Adın: ${n}`,
+        lbNameBad: 'Önce bir takma ad yaz.',
+        lbSaved: 'Kaydedildi!',
+        lbNoRun: 'Ad kaydedildi. Skorun sonraki oyundan sonra eklenir.',
+        lbSendFail: 'Skor gönderilemedi. Sonraki oyundan sonra yeniden denenir.',
+        lbLoading: 'Yükleniyor...',
+        lbEmpty: 'Henüz skor yok. İlk sen ol!',
+        lbFail: 'Skorlar yüklenemedi. İnternetini kontrol et.',
+        lbStage: 'Böl.',
+        lbClose: 'Kapat',
         score: 'Skor',
         best: 'Rekor',
         stage: 'Bölüm',
@@ -1346,7 +1576,7 @@ const I18N = {
         statusRotate: '↻ Yer yok! Bir parçayı döndürürsen sığar.',
         overTitleMoves: 'Hamlen Bitti!',
         overDescMoves: 'Tüm kalıntıları kurtarmadan bölümün hamle hakkı bitti.',
-        rewardMovesBtn: '🎬 Reklam İzle: +5 Hamle',
+        rewardMovesBtn: '🎁 DEVAM ET\nTek seferlik hediye: +5 hamle',
         statusDefault: 'Buzun üstünde çizgi temizleyip kalıntıları kurtar!',
         statusBomb: '🎯 Bomba için tahtada bir kareye dokun!',
         statusDanger: '⚠️ Yer kalmadı! Bomba veya Yerçekimi kullan!',
@@ -1354,19 +1584,29 @@ const I18N = {
         legendHtml: '<span>❄️ <strong style="color:#7dd3fc;">Buz:</strong> Üstünde çizgi temizle</span><span>🔥 <strong style="color:#fdba74;">Nova:</strong> 3x3 Patlat</span><span>⚡ <strong style="color:#fde047;">Ark:</strong> 3 Kare Çarp</span>',
         rotateTitle: 'Döndür',
         rotateSub: '90° Çevir',
-        rotateAdSub: '🎬 +2 Reklam',
+        rotateGiftSub: '🎁 +2 Hediye',
+        emptySub: 'Bitti',
+        giftUsed: '🎁 Yeni hediye: sonraki bölüm',
+        statusGift: '🎁 Yer yok! Bombaya dokun, hediyeni al.',
+        tipDrag: 'Parçayı boşluğa sürükle!',
+        tipDrag2: 'Şimdi kalıntının olduğu satırı doldur!',
+        tipThick: '2 yazan kalın buz 2 kere ister!',
+        tipAgain: 'Çatladı! Bir kere daha patlat!',
+        tipDone: 'Öğrendin! Hepsini kurtardın!',
+        skipBtn: 'Geç ›',
+        howToBtn: 'Nasıl Oynanır?',
+        tipGift: 'Hakkın bitti: 1 hediyen var!',
+        stoneBanner: '🪨 Yeni: Taş! Yanında çizgi patlat.',
+        floatStone: (pts) => `🪨 +${pts}`,
         gravityTitle: 'Yerçekimi',
         gravityReady: 'Hazır!',
         gravityCharge: (pct) => `%${pct} Şarj`,
         bombTitle: 'Bomba',
         bombTarget: 'Hedef Seç',
         bombArea: '3x3 Alan',
-        bombAdSub: '🎬 +1 Reklam',
+        bombGiftSub: '🎁 +1 Hediye',
         startSubtitle: 'Buz & Kalıntı Bulmacası',
         startDesc: 'Zaman baskısı yok. Stratejini kur, buzları kır ve antik kalıntıları kurtar!',
-        guide1: '<strong>Çizgi Tamamla</strong>Blokları dizip satır ve sütun temizle.',
-        guide2: '<strong>Buzu Kır</strong>Buzun geçtiği satırı ya da sütunu temizleyerek çatlat.',
-        guide3: '<strong>Kalıntı Kurtar</strong>Tüm kalıntıları açığa çıkarıp bölümü geç!',
         playBtn: 'OYNA',
         pauseTitle: 'Oyun Duraklatıldı',
         pauseDesc: 'İstediğin zaman kaldığın yerden devam edebilir veya yeni bir koşu başlatabilirsin.',
@@ -1378,7 +1618,7 @@ const I18N = {
         scoreRewardTag: (pts) => `${pts} Puan Ödülü!`,
         overTitle: 'Hamle Kalmadı!',
         overDesc: 'Elindeki bloklar tahtadaki hiçbir boşluğa sığmıyor.',
-        rewardContinueBtn: '🎬 Reklam İzle: Merkezi Temizle & Devam Et',
+        rewardContinueBtn: '🎁 DEVAM ET\nTek seferlik hediye: ortayı temizler',
         playAgainBtn: 'Tekrar Oyna',
         level1Banner: 'Parlayan kalıntıların üzerindeki buzu kır!',
         stageBanner: (s, count) => `Bölüm ${s}: ${state.movesLeft} hamlede ${count} kalıntı kurtar!`,
@@ -1389,6 +1629,8 @@ const I18N = {
         floatCombo: (c, pts) => `KOMBO x${c}! +${pts}`,
         floatGreat: (pts) => `HARİKA! +${pts}`,
         floatStageClear: (s, pts) => `✨ BÖLÜM ${s} TAMAM! +${pts}`,
+        floatMoves: (n) => `👣 +${n} HAMLE`,
+        floatBomb: '💣 +1 BOMBA',
         floatRevive: '✨ İKİNCİ ŞANS!'
     }
 };
@@ -1398,7 +1640,10 @@ function detectInitialLang() {
         const saved = localStorage.getItem('relic_blast_lang');
         if (saved === 'tr' || saved === 'en') return saved;
     } catch (_) {}
-    return 'en'; // CrazyGames global default
+    // First visit: ?lang=tr / ?lang=en in the link, otherwise the phone's language
+    const asked = new URLSearchParams(location.search).get('lang');
+    if (asked === 'tr' || asked === 'en') return asked;
+    return /^tr/i.test(navigator.language || '') ? 'tr' : 'en';
 }
 
 function t() {
@@ -1408,7 +1653,7 @@ function t() {
 // 5. GAME STATE
 function loadBestScore() {
     try {
-        return parseInt(localStorage.getItem('relic_blast_best') || '0', 10) || 0;
+        return parseInt(localStorage.getItem('relic_blast_best_v2') || '0', 10) || 0;
     } catch (_) {
         return 0;
     }
@@ -1416,7 +1661,7 @@ function loadBestScore() {
 
 function saveBestScore(val) {
     try {
-        localStorage.setItem('relic_blast_best', String(val));
+        localStorage.setItem('relic_blast_best_v2', String(val));
     } catch (_) {}
 }
 
@@ -1432,6 +1677,7 @@ const state = {
 
     score: 0,
     bestScore: loadBestScore(),
+    bestAtRunStart: 0,
     stage: 1,
     nextPerkScoreThreshold: 1000,
     reviveUsedThisRun: false,
@@ -1446,13 +1692,21 @@ const state = {
     gravityCharge: 0,
     gravityUses: 0,
     bombCharges: 1,
+    giftAvailable: true,
+    crackedIce: new Set(),
+    coach: false,
+    coachStep: 0,
+    tipCells: [],
+    tipTime: 0,
     bombTargeting: false,
 
     passives: {
         surgical: false,
         pyro: false,
         iceBreaker: false,
-        scoreMult: 1.0
+        scoreMult: 1.0,
+        combo: {}, // ids of the owned combo cards
+        relicCount: 0
     },
 
     isPaused: true,
@@ -1473,7 +1727,10 @@ const state = {
     flyingRelics: [],
     floatingTexts: [],
     flashLines: [],
-    pulseRings: []
+    pulseRings: [],
+    breaks: [],
+    shards: [],
+    glows: []
 };
 state.lang = detectInitialLang();
 
@@ -1483,6 +1740,7 @@ const boardFrame = document.getElementById('board-frame');
 const boardStage = document.getElementById('board-stage');
 const traySlotEls = document.querySelectorAll('.tray-card');
 
+const spriteCache = new Map(); // ready-made pictures of blocks, ice, empty board (see SPRITES)
 let cellPx = 40;
 let gapPx = 4;
 let boardPx = 356;
@@ -1504,6 +1762,7 @@ function resizeBoard() {
     boardCanvas.style.height = `${boardPx}px`;
     boardCanvas.width = boardPx * dpr;
     boardCanvas.height = boardPx * dpr;
+    spriteCache.clear();
 
     renderTrayCanvases();
 }
@@ -1590,7 +1849,11 @@ function dealFreshTray() {
 
 // 8. GAME & STAGE LIFECYCLE
 function startNewGame() {
+    logStageEnd('quit');
+    lbRecordRun(); // a run ended from the pause menu counts too
     state.score = 0;
+    state.bestAtRunStart = state.bestScore;
+    bombTipStage = 0;
     state.stage = 1;
     state.nextPerkScoreThreshold = 1000;
     state.reviveUsedThisRun = false;
@@ -1606,7 +1869,9 @@ function startNewGame() {
         surgical: false,
         pyro: false,
         iceBreaker: false,
-        scoreMult: 1.0
+        scoreMult: 1.0,
+        combo: {},
+        relicCount: 0
     };
     state.isPaused = false;
     state.lastPerkContext = null;
@@ -1616,18 +1881,177 @@ function startNewGame() {
     state.floatingTexts = [];
     state.flashLines = [];
     state.pulseRings = [];
+    state.breaks = [];
+    state.shards = [];
+    state.glows = [];
 
     document.getElementById('modal-start').classList.add('hidden');
     document.getElementById('modal-pause').classList.add('hidden');
     document.getElementById('modal-gameover').classList.add('hidden');
     document.getElementById('modal-perk').classList.add('hidden');
 
+    setCoachActive(false);
+    state.tipTime = 0;
     setupStage(1, true);
+    if (!seenTips.tutorial) setupCoachBoard();
     resizeBoard();
     applyLanguageToStaticUI();
     updateAllUI();
     cgBridge.gameplayStart();
     music.start(); // starts on the PLAY click (user gesture), respects mute
+}
+
+// --- FIRST-TIME TIPS: each one is shown once per player ---
+// Guided first round: four moves that finish stage 1. Every piece has one correct place.
+const COACH_STEPS = [
+    { slot: 1, row: 4, col: 3, matrix: [[1, 1]], tip: 'tipDrag' },
+    { slot: 0, row: 1, col: 0, matrix: [[1, 1, 1]], tip: 'tipDrag2' },
+    { slot: 2, row: 6, col: 5, matrix: [[1, 1]], tip: 'tipThick' },
+    { slot: 1, row: 5, col: 6, matrix: [[1], [1], [1]], tip: 'tipAgain' }
+];
+function coachStepReady(i) {
+    const s = COACH_STEPS[i];
+    const p = s && state.tray[s.slot];
+    return !!p && canPlacePiece(p, s.row, s.col);
+}
+function coachBannerText() {
+    return t()[COACH_STEPS[state.coachStep].tip];
+}
+function coachPiece(i, themeIdx) {
+    return { matrix: COACH_STEPS[i].matrix.map(row => [...row]), theme: GEM_THEMES[themeIdx], specialCell: null };
+}
+function setCoachActive(on) {
+    state.coach = on;
+    document.getElementById('game-shell').classList.toggle('coaching', on);
+}
+function advanceCoach() {
+    state.coachStep++;
+    if (state.coachStep >= COACH_STEPS.length) {
+        setCoachActive(false);
+        markTipSeen('tutorial');
+        markTipSeen('thick');
+        showStageBanner(t().tipDone, 4500);
+        return;
+    }
+    if (state.coachStep === 3) {
+        // The second hit comes from a column, so the player sees that both directions work
+        for (let r = 0; r < 5; r++) {
+            state.grid[r][6] = { theme: GEM_THEMES[(r + 1) % GEM_THEMES.length], special: null, scaleAnim: 0.05 };
+        }
+        state.tray = [null, coachPiece(3, 0), null];
+    }
+    showStageBanner(coachBannerText(), 600000);
+}
+function skipCoach() {
+    if (!state.coach) return;
+    sfx.select();
+    setCoachActive(false);
+    markTipSeen('tutorial');
+    startNewGame();
+}
+function replayCoach() {
+    delete seenTips.tutorial;
+    startNewGame();
+}
+const seenTips = (() => {
+    try { return JSON.parse(localStorage.getItem('relic_blast_tips')) || {}; } catch (_) { return {}; }
+})();
+function markTipSeen(id) {
+    seenTips[id] = 1;
+    try { localStorage.setItem('relic_blast_tips', JSON.stringify(seenTips)); } catch (_) {}
+}
+function highlightCells(cells, seconds) {
+    state.tipCells = cells;
+    state.tipTime = seconds;
+}
+
+function setupCoachBoard() {
+    state.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+    state.ice = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
+    // Three rows are ready except for the gap of their guided piece
+    COACH_STEPS.slice(0, 3).forEach(({ row, col, matrix }) => {
+        for (let c = 0; c < GRID_SIZE; c++) {
+            if (c >= col && c < col + matrix[0].length) continue;
+            state.grid[row][c] = { theme: GEM_THEMES[(c + row) % GEM_THEMES.length], special: null, scaleAnim: 0.35 };
+        }
+    });
+    state.relics = [[4, 3, 1], [1, 1, 1], [6, 6, 2]].map(([r, c, layers], idx) => {
+        state.ice[r][c] = layers;
+        return { r, c, rescued: false, type: RELIC_TYPES[idx % RELIC_TYPES.length] };
+    });
+    state.tray = [coachPiece(1, 4), coachPiece(0, 2), coachPiece(2, 1)];
+    state.selectedSlot = null;
+    state.coachStep = 0;
+    setCoachActive(true);
+    showStageBanner(coachBannerText(), 600000);
+    renderTrayCanvases();
+    updateAllUI();
+}
+
+function coachMoveReady() {
+    return state.coach && !state.isPaused && coachStepReady(state.coachStep);
+}
+
+const coachHandEl = document.getElementById('coach-hand');
+// Where the finger must be released so the piece lands in the gap
+function coachTargetSize() {
+    const m = COACH_STEPS[state.coachStep].matrix;
+    return { w: m[0].length * (cellPx + gapPx) - gapPx, h: m.length * (cellPx + gapPx) - gapPx };
+}
+function coachDropPoint() {
+    const s = COACH_STEPS[state.coachStep];
+    const { w, h } = coachTargetSize();
+    const rect = boardCanvas.getBoundingClientRect();
+    const pos = cellToPixel(s.row, s.col);
+    const lift = Math.max(46, cellPx * 1.25);
+    return { x: rect.left + pos.x + w / 2, y: rect.top + pos.y + h / 2 + lift };
+}
+function updateCoach(timestamp, dt) {
+    const ready = coachMoveReady();
+    if (ready) {
+        const step = COACH_STEPS[state.coachStep];
+        const { x, y } = cellToPixel(step.row, step.col);
+        const { w, h } = coachTargetSize();
+        ctx.save();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.globalAlpha = 0.65 + 0.35 * Math.sin(timestamp * 0.007);
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 5]);
+        roundRectPath(ctx, x - 1, y - 1, w + 2, h + 2, 8);
+        ctx.stroke();
+        ctx.restore();
+    }
+    if (ready && !state.drag.active) {
+        const from = traySlotEls[COACH_STEPS[state.coachStep].slot].getBoundingClientRect();
+        const to = coachDropPoint();
+        const p = (timestamp % 2200) / 2200;
+        const m = Math.min(1, Math.max(0, (p - 0.15) / 0.55));
+        const e = m * m * (3 - 2 * m);
+        const x0 = from.left + from.width / 2;
+        const y0 = from.top + from.height / 2;
+        const fade = Math.min(1, p / 0.1, (1 - p) / 0.12);
+        // -19px centres the fingertip of the emoji on the point
+        coachHandEl.style.transform = `translate(${x0 + (to.x - x0) * e - 19}px, ${y0 + (to.y - y0) * e - 4}px)`;
+        coachHandEl.style.opacity = Math.max(0, fade);
+    } else if (coachHandEl.style.opacity !== '0') {
+        coachHandEl.style.opacity = '0';
+    }
+
+    if (state.tipTime > 0) {
+        state.tipTime -= dt;
+        ctx.save();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = Math.min(1, state.tipTime) * (0.6 + 0.4 * Math.sin(timestamp * 0.008));
+        const grow = 2 + 2 * Math.sin(timestamp * 0.008);
+        state.tipCells.forEach(({ r, c }) => {
+            if (!(state.grid[r][c] && state.grid[r][c].stone) && state.ice[r][c] < 2) return;
+            const { x, y } = cellToPixel(r, c);
+            roundRectPath(ctx, x - grow, y - grow, cellPx + grow * 2, cellPx + grow * 2, 9);
+            ctx.stroke();
+        });
+        ctx.restore();
+    }
 }
 
 let bannerTimeoutId = null;
@@ -1652,6 +2076,11 @@ function setupStage(stageNum, clearBoard = false) {
     }
     state.ice = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
     state.relics = [];
+    // Stones left from the previous stage are removed
+    state.grid = state.grid.map(row => row.map(cell => (cell && cell.stone ? null : cell)));
+    state.giftAvailable = true;
+    state.crackedIce.clear();
+    state.tipTime = 0;
 
     state.stageClearing = false;
     const relicCount = Math.min(6, 2 + Math.ceil(stageNum * 0.8));
@@ -1685,16 +2114,54 @@ function setupStage(stageNum, clearBoard = false) {
         }
     });
 
+    // Stones: only on free cells, never next to each other, and only while the board has room
+    let stonesLeft = stoneCountForStage(stageNum);
+    let freeCells = state.grid.flat().filter(cell => cell === null).length;
+    let stonesPlaced = 0;
+    candidates.slice(relicCount + extraIceCount).forEach(({ r, c }) => {
+        if (stonesLeft <= 0 || freeCells < 34 || state.grid[r][c] || state.ice[r][c] > 0) return;
+        for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+                const near = state.grid[r + dr] && state.grid[r + dr][c + dc];
+                if (near && near.stone) return;
+            }
+        }
+        state.grid[r][c] = { theme: STONE_THEME, special: null, stone: true, scaleAnim: 0.35 };
+        stonesLeft--;
+        freeCells--;
+        stonesPlaced++;
+    });
+
     // NEW: move limit per stage. More ice layers = more moves; later stages get tighter.
     const iceLayers = state.relics.reduce((sum, rel) => sum + state.ice[rel.r][rel.c], 0);
-    // Tuning: stage 1 ≈ 25 moves, stage 2 ≈ 38, late stages ≈ 32 (tested with a simple bot).
+    // Tuning: stage 1 ≈ 30 moves, stage 2 ≈ 38, late stages ≈ 32 (tested with a simple bot).
     const movesPerLayer = Math.max(2.5, 5 - 0.3 * (stageNum - 1));
-    state.movesLeft = Math.round(10 + iceLayers * movesPerLayer);
+    const starterMoves = stageNum === 1 ? 5 : 0; // play-test: stage 1 was tighter than stages 2-4
+    state.movesLeft = starterMoves + Math.round((10 + iceLayers * movesPerLayer + stonesPlaced * 2) * moveTightness(stageNum));
+
+    logStageStart(stageNum);
 
     state.stageHighlightTimer = stageNum === 1 ? 240 : 120;
     if (!state.isPaused) {
-        const msg = stageNum === 1 ? t().level1Banner : t().stageBanner(stageNum, relicCount);
-        showStageBanner(msg, stageNum === 1 ? 3800 : 2400);
+        const thick = [];
+        const stones = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+                if (state.ice[r][c] === 2) thick.push({ r, c });
+                if (state.grid[r][c] && state.grid[r][c].stone) stones.push({ r, c });
+            }
+        }
+        if (stones.length > 0 && !seenTips.stone) {
+            markTipSeen('stone');
+            highlightCells(stones, 5);
+            showStageBanner(t().stoneBanner, 5000);
+        } else if (thick.length > 0 && !seenTips.thick) {
+            markTipSeen('thick');
+            highlightCells(thick, 5);
+            showStageBanner(t().tipThick, 5000);
+        } else {
+            showStageBanner(stageNum === 1 ? t().level1Banner : t().stageBanner(stageNum, relicCount), stageNum === 1 ? 3800 : 2400);
+        }
     }
 
     if (clearBoard || state.tray.every(p => p === null)) {
@@ -1703,6 +2170,7 @@ function setupStage(stageNum, clearBoard = false) {
         renderTrayCanvases();
     }
     updateAllUI();
+    if (!clearBoard) checkGameOverCondition();
 }
 
 // 9. PLACEMENT & LINE CLEARS
@@ -1739,14 +2207,14 @@ function getPredictedClears(piece, startR, startC) {
     for (let r = 0; r < GRID_SIZE; r++) {
         let full = true;
         for (let c = 0; c < GRID_SIZE; c++) {
-            if (!state.grid[r][c] && !placedSet.has(`${r},${c}`)) { full = false; break; }
+            if (!isFilled(state.grid[r][c]) && !placedSet.has(`${r},${c}`)) { full = false; break; }
         }
         if (full) rows.push(r);
     }
     for (let c = 0; c < GRID_SIZE; c++) {
         let full = true;
         for (let r = 0; r < GRID_SIZE; r++) {
-            if (!state.grid[r][c] && !placedSet.has(`${r},${c}`)) { full = false; break; }
+            if (!isFilled(state.grid[r][c]) && !placedSet.has(`${r},${c}`)) { full = false; break; }
         }
         if (full) cols.push(c);
     }
@@ -1755,6 +2223,13 @@ function getPredictedClears(piece, startR, startC) {
 
 function placePieceOnBoard(slotIdx, startR, startC) {
     const piece = state.tray[slotIdx];
+    if (state.coach) {
+        const step = COACH_STEPS[state.coachStep];
+        const near = Math.abs(startR - step.row) <= 1 && Math.abs(startC - step.col) <= 1;
+        if (slotIdx !== step.slot || !near) return false;
+        startR = step.row;
+        startC = step.col;
+    }
     if (!canPlacePiece(piece, startR, startC)) return false;
 
     let tileCount = 0;
@@ -1787,6 +2262,8 @@ function placePieceOnBoard(slotIdx, startR, startC) {
     renderTrayCanvases();
     updateAllUI();
 
+    maybeShowBombTip();
+
     // FIX: stage move limit
     if (state.movesLeft <= 0 && !state.stageClearing) {
         triggerGameOver('moves');
@@ -1812,22 +2289,48 @@ function damageIceAt(r, c) {
         sfx.iceCrack(true);
         triggerBoardShake();
         spawnIceShards(cx, cy, 14);
-        spawnParticles(cx, cy, '#bae6fd', 10);
+        spawnParticles(cx, cy, '#bae6fd', 6);
+        spawnGlow(cx, cy, GLOW.ice, cellPx * 1.9, 0.4);
         const relic = state.relics.find(rel => rel.r === r && rel.c === c && !rel.rescued);
         if (relic) {
             relic.rescued = true;
             sfx.relicSaved();
             const bonus = addScore(250);
-            spawnParticles(cx, cy, '#fbbf24', 24);
+            spawnParticles(cx, cy, '#fbbf24', 14);
             state.pulseRings.push({ x: cx, y: cy, radius: 6, maxR: cellPx * 2.1, alpha: 1, color: '#fbbf24' });
-            addFloatingText(cx, cy - 10, t().floatRelic(bonus), '#fcd34d', 15);
+            spawnGlow(cx, cy, GLOW.gold, cellPx * 2.4, 0.75, 0, 'star');
+            addFloatingText(cx, cy - cellPx * 1.1, t().floatRelic(bonus), '#fcd34d', 16, 0.3);
             launchFlyingRelic(cx, cy, relic.type);
+            if (state.passives.combo.relic_hunter && ++state.passives.relicCount % 4 === 0) {
+                state.bombCharges++;
+                addFloatingText(boardPx / 2, boardPx * 0.72, t().floatBomb, '#fb7185', 16, 0.6);
+            }
         }
     } else {
+        state.crackedIce.add(`${r},${c}`);
         sfx.iceCrack(false);
         spawnIceShards(cx, cy, 7);
         spawnParticles(cx, cy, '#e0f2fe', 6);
     }
+}
+
+// Combo cards
+function gainMoves(n) {
+    state.movesLeft += n;
+    addFloatingText(boardPx / 2, boardPx * 0.62, t().floatMoves(n), '#7dd3fc', 16, 0.45);
+}
+function crackRandomIce(count) {
+    const iced = [];
+    for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) if (state.ice[r][c] > 0) iced.push({ r, c });
+    }
+    iced.sort(() => Math.random() - 0.5).slice(0, count).forEach(({ r, c }) => damageIceAt(r, c));
+}
+
+function rewardStone(r, c) {
+    const pos = cellToPixel(r, c);
+    sfx.iceCrack(true);
+    addFloatingText(pos.x + cellPx / 2, pos.y, t().floatStone(addScore(50)), '#cbd5e1', 14, 0.25);
 }
 
 function resolveBoardClears(originR = 3, originC = 3, isChainReaction = false) {
@@ -1835,12 +2338,12 @@ function resolveBoardClears(originR = 3, originC = 3, isChainReaction = false) {
     const fullCols = [];
 
     for (let r = 0; r < GRID_SIZE; r++) {
-        if (state.grid[r].every(cell => cell !== null)) fullRows.push(r);
+        if (state.grid[r].every(isFilled)) fullRows.push(r);
     }
     for (let c = 0; c < GRID_SIZE; c++) {
         let full = true;
         for (let r = 0; r < GRID_SIZE; r++) {
-            if (!state.grid[r][c]) { full = false; break; }
+            if (!isFilled(state.grid[r][c])) { full = false; break; }
         }
         if (full) fullCols.push(c);
     }
@@ -1858,6 +2361,7 @@ function resolveBoardClears(originR = 3, originC = 3, isChainReaction = false) {
 
     state.combo++;
     state.movesSinceLastClear = 0;
+    if (linesCleared >= 2 && state.passives.combo.chain_master) gainMoves(1);
     chargeGravity(linesCleared * 25 + (state.combo > 1 ? 10 : 0));
 
     if (linesCleared >= 3 || state.combo >= 4) {
@@ -1876,6 +2380,15 @@ function resolveBoardClears(originR = 3, originC = 3, isChainReaction = false) {
         for (let r = 0; r < GRID_SIZE; r++) toDestroy.add(`${r},${c}`);
     });
 
+    // Stones touching a cleared line break with it
+    [...toDestroy].forEach(key => {
+        const [r, c] = key.split(',').map(Number);
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+            const near = state.grid[r + dr] && state.grid[r + dr][c + dc];
+            if (near && near.stone) toDestroy.add(`${r + dr},${c + dc}`);
+        });
+    });
+
     toDestroy.forEach(key => {
         const [r, c] = key.split(',').map(Number);
         const cell = state.grid[r][c];
@@ -1892,7 +2405,8 @@ function resolveBoardClears(originR = 3, originC = 3, isChainReaction = false) {
         if (sp.type === 'fire') {
             sfx.explosion();
             state.pulseRings.push({ x: cx, y: cy, radius: 10, maxR: cellPx * 2.4, alpha: 1, color: '#fb923c' });
-            addFloatingText(cx, cy, t().floatNova, '#fb923c', 15);
+            spawnGlow(cx, cy, GLOW.fire, cellPx * 4, 0.45, 0.05);
+            addFloatingText(cx, cy - cellPx * 0.8, t().floatNova, '#fb923c', 15, 0.25);
             for (let dr = -1; dr <= 1; dr++) {
                 for (let dc = -1; dc <= 1; dc++) {
                     const nr = sp.r + dr;
@@ -1904,7 +2418,7 @@ function resolveBoardClears(originR = 3, originC = 3, isChainReaction = false) {
             }
         } else if (sp.type === 'lightning') {
             sfx.lightning();
-            addFloatingText(cx, cy, t().floatLightning, '#fde047', 15);
+            addFloatingText(cx, cy - cellPx * 0.8, t().floatLightning, '#fde047', 15, 0.25);
             const targets = [];
             for (let r = 0; r < GRID_SIZE; r++) {
                 for (let c = 0; c < GRID_SIZE; c++) {
@@ -1942,18 +2456,25 @@ function resolveBoardClears(originR = 3, originC = 3, isChainReaction = false) {
         }
     }
 
+    const originPos = cellToPixel(originR, originC);
+    const originX = originPos.x + cellPx / 2;
+    const originY = originPos.y + cellPx / 2;
+    const blastPower = Math.min(1.5, 0.85 + 0.15 * linesCleared);
+    state.pulseRings.push({ x: originX, y: originY, radius: 6, maxR: cellPx * (1.8 + 0.5 * linesCleared), alpha: 0.8, color: '#fcd34d' });
     toDestroy.forEach(key => {
         const [r, c] = key.split(',').map(Number);
         const cell = state.grid[r][c];
-        const pos = cellToPixel(r, c);
         if (cell) {
-            spawnParticles(pos.x + cellPx / 2, pos.y + cellPx / 2, cell.theme.main, 9);
+            spawnBlockBreak(r, c, cell, originX, originY, blastPower);
+            if (cell.stone) rewardStone(r, c);
             state.grid[r][c] = null;
         }
         if (state.ice[r][c] > 0) {
             damageIceAt(r, c);
         }
     });
+
+    if (state.coach) advanceCoach();
 
     sfx.clear(state.combo, linesCleared);
     if (linesCleared >= 2 || specialTriggers.length > 0) {
@@ -1968,25 +2489,31 @@ function resolveBoardClears(originR = 3, originC = 3, isChainReaction = false) {
     const label = state.combo > 1
         ? t().floatCombo(state.combo, totalGained)
         : (linesCleared >= 2 ? t().floatGreat(totalGained) : `+${totalGained}`);
-    addFloatingText(anchorPos.x + cellPx / 2, anchorPos.y, label, '#38bdf8', 15);
+    addFloatingText(anchorPos.x + cellPx / 2, anchorPos.y, label, '#7dd3fc', 16, 0.2);
 
     checkStageCompletion();
     return true;
 }
 
 // 10. TACTICAL ABILITIES + REWARDED REFILLS
+// One free gift per stage: either +2 rotates or +1 bomb.
+function takeStageGift() {
+    if (!state.giftAvailable) {
+        addFloatingText(boardPx / 2, boardPx / 2, t().giftUsed, '#fcd34d', 15);
+        return false;
+    }
+    state.giftAvailable = false;
+    markTipSeen('giftTaken');
+    sfx.select();
+    return true;
+}
+
 function rotateActivePiece() {
-    if (state.isPaused) return;
+    if (state.isPaused || state.coach) return;
     if (state.rotateCharges <= 0) {
-        // Offer +2 rotate charges via rewarded ad
-        cgBridge.requestAd('rewarded', (ok) => {
-            if (ok) {
-                state.rotateCharges += 2;
-                sfx.select();
-                updateAllUI();
-            }
-            if (!state.isPaused) cgBridge.gameplayStart();
-        });
+        if (!takeStageGift()) return;
+        state.rotateCharges += 2;
+        updateAllUI();
         return;
     }
 
@@ -2011,10 +2538,12 @@ function rotateActivePiece() {
     }
 
     piece.matrix = rotated;
+    playLog.rot++;
     state.rotateCharges--;
     sfx.rotate();
     renderTrayCanvases();
     updateAllUI();
+    checkGameOverCondition(); // the last rotate may leave no valid move
 }
 
 function chargeGravity(amount) {
@@ -2026,8 +2555,9 @@ function chargeGravity(amount) {
 }
 
 function triggerGravityPulse() {
-    if (state.isPaused || state.gravityUses <= 0) return;
+    if (state.isPaused || state.coach || state.gravityUses <= 0) return;
     state.gravityUses--;
+    playLog.grav++;
     sfx.gravity();
     triggerBoardShake();
 
@@ -2035,7 +2565,9 @@ function triggerGravityPulse() {
     for (let c = 0; c < GRID_SIZE; c++) {
         let writeRow = GRID_SIZE - 1;
         for (let r = GRID_SIZE - 1; r >= 0; r--) {
-            if (state.grid[r][c] !== null) {
+            if (state.grid[r][c] && state.grid[r][c].stone) {
+                writeRow = r - 1; // stones stay put, blocks above rest on them
+            } else if (state.grid[r][c] !== null) {
                 if (r !== writeRow) {
                     state.grid[writeRow][c] = state.grid[r][c];
                     state.grid[writeRow][c].scaleAnim = 0.7;
@@ -2048,6 +2580,10 @@ function triggerGravityPulse() {
     }
 
     addFloatingText(boardPx / 2, boardPx / 2, t().floatGravity, '#c084fc', 16);
+    if (state.passives.combo.ice_quake && !state.stageClearing) {
+        crackRandomIce(1);
+        checkStageCompletion();
+    }
     if (movedCount > 0) {
         setTimeout(() => {
             resolveBoardClears(5, 3, true);
@@ -2057,23 +2593,31 @@ function triggerGravityPulse() {
     }
     renderTrayCanvases();
     updateAllUI();
+    if (movedCount === 0) checkGameOverCondition();
+}
+
+// Few moves left, ice still there, and a bomb is waiting
+function bombWouldHelp() {
+    return !state.coach && !state.stageClearing && state.bombCharges > 0 &&
+        state.movesLeft > 0 && state.movesLeft <= 7 && remainingIce() > 0;
+}
+let bombTipStage = 0;
+function maybeShowBombTip() {
+    // The banner is only for players who have never used a bomb, once per stage
+    if (seenTips.bomb || bombTipStage === state.stage || !bombWouldHelp()) return;
+    bombTipStage = state.stage;
+    showStageBanner(t().tipBomb, 6000);
 }
 
 function toggleBombMode() {
-    if (state.isPaused) return;
+    if (state.isPaused || state.coach) return;
     if (state.bombCharges <= 0) {
-        // Offer +1 bomb via rewarded ad
-        cgBridge.requestAd('rewarded', (ok) => {
-            if (ok) {
-                state.bombCharges += 1;
-                state.bombTargeting = true;
-                state.selectedSlot = null;
-                sfx.select();
-                renderTrayCanvases();
-                updateAllUI();
-            }
-            if (!state.isPaused) cgBridge.gameplayStart();
-        });
+        if (!takeStageGift()) return;
+        state.bombCharges += 1;
+        state.bombTargeting = true;
+        state.selectedSlot = null;
+        renderTrayCanvases();
+        updateAllUI();
         return;
     }
 
@@ -2087,6 +2631,9 @@ function toggleBombMode() {
 function detonateBombAt(centerR, centerC) {
     if (state.bombCharges <= 0) return;
     state.bombCharges--;
+    playLog.bomb++;
+    if (!seenTips.bomb) markTipSeen('bomb');
+    if (state.passives.combo.bomb_recoil) gainMoves(1);
     state.bombTargeting = false;
     sfx.explosion();
     triggerBoardShake();
@@ -2095,6 +2642,7 @@ function detonateBombAt(centerR, centerC) {
     const cx = pos.x + cellPx / 2;
     const cy = pos.y + cellPx / 2;
     state.pulseRings.push({ x: cx, y: cy, radius: 8, maxR: cellPx * 2.5, alpha: 1, color: '#f43f5e' });
+    spawnGlow(cx, cy, GLOW.fire, cellPx * 4.2, 0.5);
 
     let destroyed = 0;
     for (let dr = -1; dr <= 1; dr++) {
@@ -2103,9 +2651,9 @@ function detonateBombAt(centerR, centerC) {
             const nc = centerC + dc;
             if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
                 const cell = state.grid[nr][nc];
-                const cPos = cellToPixel(nr, nc);
                 if (cell) {
-                    spawnParticles(cPos.x + cellPx / 2, cPos.y + cellPx / 2, cell.theme.main, 10);
+                    spawnBlockBreak(nr, nc, cell, cx, cy, 1.3);
+                    if (cell.stone) rewardStone(nr, nc);
                     state.grid[nr][nc] = null;
                     destroyed++;
                 }
@@ -2118,7 +2666,7 @@ function detonateBombAt(centerR, centerC) {
 
     if (destroyed > 0) {
         const pts = addScore(destroyed * 30);
-        addFloatingText(cx, cy, `💣 +${pts}`, '#fb7185', 16);
+        addFloatingText(cx, cy, `💣 +${pts}`, '#fb7185', 16, 0.25);
     }
     checkStageCompletion();
     renderTrayCanvases();
@@ -2134,6 +2682,7 @@ function checkStageCompletion() {
     // FIX: run the stage-clear only once (chain reactions used to trigger it twice)
     if (state.stageClearing) return;
     state.stageClearing = true;
+    logStageEnd('clear');
     const unusedMoves = Math.max(0, state.movesLeft);
     if (unusedMoves > 0) addScore(unusedMoves * 20);
 
@@ -2156,7 +2705,7 @@ function checkStageCompletion() {
                 cgBridge.gameplayStart();
             }
         });
-    }, 520);
+    }, 950); // let the last blast finish before the card screen covers it
 }
 
 function addScore(rawPoints) {
@@ -2185,12 +2734,16 @@ function openPerkDraftModal(contextObj, onCompleteCallback) {
         if (p.id === 'surgical_deck' && state.passives.surgical) return false;
         if (p.id === 'pyrotechnics' && state.passives.pyro) return false;
         if (p.id === 'ice_breaker' && state.passives.iceBreaker) return false;
+        if (p.combo && state.passives.combo[p.id]) return false;
         // FIX: Golden Multiplier capped at +60% (2 picks)
         if (p.id === 'gold_multiplier' && state.passives.scoreMult >= 1.6) return false;
         return true;
     });
 
     const offered = available.sort(() => Math.random() - 0.5).slice(0, 3);
+    // Always at least one combo card while any is left, so every run can build something
+    const spareCombo = available.slice(3).find(p => p.combo);
+    if (spareCombo && !offered.some(p => p.combo)) offered[2] = spareCombo;
     state.lastPerkContext.offered = offered;
     renderPerkCardsList(offered, onCompleteCallback);
     document.getElementById('modal-perk').classList.remove('hidden');
@@ -2240,6 +2793,7 @@ function applyPerkSelection(id) {
     else if (id === 'ice_breaker') state.passives.iceBreaker = true;
     else if (id === 'gold_multiplier') state.passives.scoreMult = +(state.passives.scoreMult + 0.30).toFixed(2);
     else if (id === 'bomb_supply') state.bombCharges += 1;
+    else state.passives.combo[id] = true;
 }
 
 function checkGameOverCondition() {
@@ -2258,6 +2812,11 @@ function checkGameOverCondition() {
     // FIX: a piece that fits after rotating is still a valid move
     if (state.rotateCharges > 0 && activePieces.some(p => canPieceFitWithRotation(p))) {
         document.getElementById('ui-status-tip').textContent = t().statusRotate;
+        return;
+    }
+
+    if (state.giftAvailable) {
+        document.getElementById('ui-status-tip').textContent = t().statusGift;
         return;
     }
 
@@ -2283,10 +2842,27 @@ function canPieceFitWithRotation(piece) {
     return false;
 }
 
+function remainingIce() {
+    return state.relics.reduce((n, rel) => n + (rel.rescued ? 0 : state.ice[rel.r][rel.c]), 0);
+}
+// Shown only when it is true: little ice left, a new record, or a score near the record
+function nearMissText() {
+    const tr = t();
+    const lines = [];
+    const ice = remainingIce();
+    if (ice >= 1 && ice <= 3) lines.push(tr.nearIce(ice));
+    const best = state.bestAtRunStart;
+    const gap = best - state.score;
+    if (best > 0 && gap < 0) lines.push(tr.newBest);
+    else if (gap > 0 && gap <= best * 0.25) lines.push(tr.nearBest(gap.toLocaleString(state.lang)));
+    return lines.join('\n');
+}
+
 // reason: 'space' (no piece fits) or 'moves' (stage move limit reached)
 function triggerGameOver(reason) {
     setTimeout(() => {
         if (state.isPaused || state.stageClearing) return;
+        if (reason === 'moves' && state.movesLeft > 0) return; // a card gave moves back in time
         state.isPaused = true;
         cgBridge.gameplayStop();
         sfx.gameOver();
@@ -2294,13 +2870,19 @@ function triggerGameOver(reason) {
         document.getElementById('over-title').textContent = reason === 'moves' ? t().overTitleMoves : t().overTitle;
         document.getElementById('over-desc').textContent = reason === 'moves' ? t().overDescMoves : t().overDesc;
         document.getElementById('btn-rewarded-continue').textContent = reason === 'moves' ? t().rewardMovesBtn : t().rewardContinueBtn;
+        document.getElementById('over-near').textContent = nearMissText();
         document.getElementById('over-score').textContent = state.score;
         document.getElementById('over-stage').textContent = state.stage;
         document.getElementById('over-best').textContent = state.bestScore;
 
         const reviveBtn = document.getElementById('btn-rewarded-continue');
         reviveBtn.style.display = state.reviveUsedThisRun ? 'none' : 'block';
+        // While the gift is there, it is the main button
+        document.getElementById('btn-restart').className = state.reviveUsedThisRun ? 'primary-cta' : 'secondary-cta';
 
+        logStageEnd(reason);
+        lbRecordRun();
+        lbSyncButtons();
         document.getElementById('modal-gameover').classList.remove('hidden');
     }, 420);
 }
@@ -2310,6 +2892,7 @@ function executeRewardedContinue() {
     cgBridge.requestAd('rewarded', (ok) => {
         if (!ok) return;
         state.reviveUsedThisRun = true;
+        playLog.open = true;
         document.getElementById('modal-gameover').classList.add('hidden');
         state.isPaused = false;
 
@@ -2329,9 +2912,8 @@ function executeRewardedContinue() {
         for (let r = 2; r <= 5; r++) {
             for (let c = 2; c <= 5; c++) {
                 const cell = state.grid[r][c];
-                const pos = cellToPixel(r, c);
                 if (cell) {
-                    spawnParticles(pos.x + cellPx / 2, pos.y + cellPx / 2, cell.theme.main, 10);
+                    spawnBlockBreak(r, c, cell, boardPx / 2, boardPx / 2, 1.2);
                     state.grid[r][c] = null;
                 }
             }
@@ -2343,6 +2925,212 @@ function executeRewardedContinue() {
         cgBridge.gameplayStart();
     });
 }
+
+// 11b. ONLINE LEADERBOARD (Firebase REST, same project as Astro Slice)
+// /relic/{pid} = { name, score, level }. The best run since the leaderboard was added is sent;
+// the older local record (relic_blast_best, no longer used) is not, because it comes from an easier version.
+const LB_URL = 'https://astroslice-a1953-default-rtdb.europe-west1.firebasedatabase.app/relic';
+const LB_SHOWN = 10;
+const LB_FETCHED = 100;
+let lbMemory = {}; // fallback when localStorage is blocked
+let lbRequest = 0;
+
+function lbGet(key) {
+    try {
+        const v = localStorage.getItem('relic_blast_' + key);
+        if (v !== null) return v;
+    } catch (_) {}
+    return lbMemory[key] || '';
+}
+function lbSet(key, val) {
+    lbMemory[key] = val;
+    try { localStorage.setItem('relic_blast_' + key, val); } catch (_) {}
+}
+function lbPid() {
+    let id = lbGet('pid');
+    if (!/^[0-9a-f]{12}$/.test(id)) {
+        id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+        lbSet('pid', id);
+    }
+    return id;
+}
+function lbCleanName(n) {
+    const clean = String(n || '').replace(/["\\{}\u0000-\u001f]/g, '').trim();
+    let out = '';
+    for (const ch of clean) { // never cut an emoji in half
+        if ((out + ch).length > 14) break;
+        out += ch;
+    }
+    return out.trim();
+}
+function lbBestRun() {
+    try {
+        const b = JSON.parse(lbGet('lb_best'));
+        if (b && b.score > 0) return b;
+    } catch (_) {}
+    return null;
+}
+function lbRecordRun() {
+    if (state.score <= 0) return;
+    const best = lbBestRun();
+    if (!best || state.score > best.score) {
+        lbSet('lb_best', JSON.stringify({ score: state.score, level: state.stage }));
+    }
+    lbSubmit();
+}
+// Returns true when the server has the current name and best run
+async function lbSubmit() {
+    const name = lbGet('name');
+    const best = lbBestRun();
+    if (!name || !best) return false;
+    const body = JSON.stringify({ name, score: best.score, level: best.level });
+    if (lbGet('lb_sent') === body) return true;
+    try {
+        const res = await fetch(`${LB_URL}/${lbPid()}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body
+        });
+        if (!res.ok) return false;
+        lbSet('lb_sent', body);
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+function lbSyncButtons() {
+    const tr = t();
+    document.getElementById('btn-lb-start').textContent = tr.lbBtn;
+    document.getElementById('btn-lb-over').textContent = lbGet('name') ? tr.lbBtn : tr.lbBtnSave;
+}
+function lbMessage(text) {
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:12px; color:#94a3b8; padding:18px 0;';
+    p.textContent = text;
+    document.getElementById('lb-list').replaceChildren(p);
+}
+function lbRow(rank, row) {
+    const el = document.createElement('div');
+    el.className = 'lb-row' + (row.me ? ' me' : '');
+    [['r', ['🥇', '🥈', '🥉'][rank - 1] || rank], ['n', row.name],
+     ['s', `${t().lbStage} ${row.level}`], ['p', row.score.toLocaleString(state.lang)]].forEach(([cls, text]) => {
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text; // textContent: names come from other players
+        el.appendChild(span);
+    });
+    return el;
+}
+async function lbLoad() {
+    const req = ++lbRequest;
+    lbMessage(t().lbLoading);
+    try {
+        const res = await fetch(`${LB_URL}.json?orderBy=%22score%22&limitToLast=${LB_FETCHED}`);
+        if (!res.ok) throw new Error(res.status);
+        const data = (await res.json()) || {};
+        if (req !== lbRequest) return;
+        const me = lbPid();
+        const rows = Object.entries(data)
+            .map(([id, v]) => ({ name: String(v.name), score: Number(v.score), level: Number(v.level), me: id === me }))
+            .sort((a, b) => b.score - a.score);
+        if (!rows.length) return lbMessage(t().lbEmpty);
+        const els = rows.slice(0, LB_SHOWN).map((row, i) => lbRow(i + 1, row));
+        const mine = rows.findIndex(row => row.me);
+        if (mine >= LB_SHOWN) els.push(lbRow(mine + 1, rows[mine]));
+        document.getElementById('lb-list').replaceChildren(...els);
+    } catch (_) {
+        if (req === lbRequest) lbMessage(t().lbFail);
+    }
+}
+// The name is chosen once; after that only the text is shown
+function lbShowName() {
+    const name = lbGet('name');
+    const label = document.getElementById('lb-myname');
+    label.textContent = name ? t().lbMyName(name) : '';
+    label.classList.toggle('hidden', !name);
+    document.getElementById('lb-name-row').classList.toggle('hidden', !!name);
+    document.getElementById('lb-hint').textContent = name ? '' : t().lbHint;
+}
+async function lbOpen() {
+    const tr = t();
+    sfx.select();
+    document.getElementById('lb-title').textContent = tr.lbTitle;
+    document.getElementById('lb-save').textContent = tr.lbSave;
+    document.getElementById('lb-close').textContent = tr.lbClose;
+    const input = document.getElementById('lb-name');
+    input.placeholder = tr.lbName;
+    input.value = '';
+    lbShowName();
+    document.getElementById('modal-lb').classList.remove('hidden');
+    lbMessage(tr.lbLoading);
+    await lbSubmit(); // so the list already includes this run
+    lbLoad();
+}
+async function lbSaveName() {
+    if (lbGet('name')) return;
+    const input = document.getElementById('lb-name');
+    const hint = document.getElementById('lb-hint');
+    const name = lbCleanName(input.value);
+    input.value = name;
+    if (!name) {
+        hint.textContent = t().lbNameBad;
+        return;
+    }
+    input.blur();
+    lbSet('name', name);
+    lbShowName();
+    lbSyncButtons();
+    if (!lbBestRun()) {
+        hint.textContent = t().lbNoRun;
+        return;
+    }
+    const ok = await lbSubmit();
+    hint.textContent = ok ? t().lbSaved : t().lbSendFail;
+    if (ok) lbLoad();
+}
+
+// 11c. PLAY LOG: only on our site, one line per finished stage (p = 0: normal visitor).
+// No names or device details: only the tester number from the link (?p=1..99) and game numbers.
+const LOG_ON = location.hostname === 'uzygamesofficial.github.io';
+const LOG_URL = LB_URL + '_log.json';
+const playLog = { open: false, run: '', p: 0, total: 0, start: 0, bomb: 0, grav: 0, rot: 0, coach: 0 };
+(() => {
+    const p = parseInt(new URLSearchParams(location.search).get('p'), 10);
+    if (p >= 1 && p <= 99) lbSet('tester', String(p));
+    playLog.p = parseInt(lbGet('tester'), 10) || 0;
+})();
+function logStageStart(stageNum) {
+    if (state.isPaused) return; // the board drawn behind the start screen
+    if (stageNum === 1) {
+        playLog.run = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    Object.assign(playLog, {
+        open: true, total: state.movesLeft, start: Date.now(), bomb: 0, grav: 0, rot: 0,
+        coach: stageNum === 1 && !seenTips.tutorial ? 1 : 0
+    });
+}
+// res: clear, moves (no moves left), space (nothing fits), quit (restarted), leave (page closed)
+function logStageEnd(res, movesLeft = state.movesLeft) {
+    if (!playLog.open) return;
+    playLog.open = false;
+    if (!LOG_ON) return;
+    fetch(LOG_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true, // still sent when the page is closing
+        body: JSON.stringify({
+            v: 9, p: playLog.p, run: playLog.run, stage: state.stage, res,
+            ml: Math.max(0, movesLeft), mt: playLog.total,
+            fill: state.grid.flat().filter(Boolean).length,
+            ice: remainingIce(),
+            bomb: playLog.bomb, grav: playLog.grav, rot: playLog.rot, coach: playLog.coach,
+            rev: state.reviveUsedThisRun ? 1 : 0,
+            sec: Math.min(99999, Math.round((Date.now() - playLog.start) / 1000)),
+            score: state.score, t: { '.sv': 'timestamp' }
+        })
+    }).catch(() => {});
+}
+window.addEventListener('pagehide', () => logStageEnd('leave'));
 
 // 12. UI & LOCALIZATION SYNC
 function applyLanguageToStaticUI() {
@@ -2363,14 +3151,13 @@ function applyLanguageToStaticUI() {
 
     document.getElementById('start-subtitle').textContent = tr.startSubtitle;
     document.getElementById('start-desc').textContent = tr.startDesc;
-    document.getElementById('guide-step-1').innerHTML = tr.guide1;
-    document.getElementById('guide-step-2').innerHTML = tr.guide2;
-    document.getElementById('guide-step-3').innerHTML = tr.guide3;
     document.getElementById('btn-start-game').textContent = tr.playBtn;
 
     document.getElementById('pause-title').textContent = tr.pauseTitle;
     document.getElementById('pause-desc').textContent = tr.pauseDesc;
     document.getElementById('btn-resume').textContent = tr.resumeBtn;
+    document.getElementById('btn-howto').textContent = tr.howToBtn;
+    document.getElementById('btn-skip-coach').textContent = tr.skipBtn;
     document.getElementById('btn-pause-restart').textContent = tr.restartBtn;
 
     const byMoves = state.lastGameOverReason === 'moves';
@@ -2381,6 +3168,7 @@ function applyLanguageToStaticUI() {
     document.getElementById('over-lbl-best').textContent = tr.best;
     document.getElementById('btn-rewarded-continue').textContent = byMoves ? tr.rewardMovesBtn : tr.rewardContinueBtn;
     document.getElementById('btn-restart').textContent = tr.playAgainBtn;
+    lbSyncButtons();
 
     if (state.lastPerkContext) {
         const { contextObj, onCompleteCallback, offered } = state.lastPerkContext;
@@ -2391,6 +3179,7 @@ function applyLanguageToStaticUI() {
         document.getElementById('perk-modal-desc').textContent = tr.perkDesc;
         if (offered) renderPerkCardsList(offered, onCompleteCallback);
     }
+    if (state.coach) document.getElementById('stage-banner-text').textContent = coachBannerText();
     updateAllUI();
 }
 
@@ -2427,7 +3216,7 @@ function updateAllUI() {
     } else {
         comboPill.classList.remove('active');
         statusTip.style.display = 'block';
-        statusTip.textContent = state.bombTargeting ? tr.statusBomb : tr.statusDefault;
+        statusTip.textContent = state.bombTargeting ? tr.statusBomb : (bombWouldHelp() ? tr.statusBombHint : tr.statusDefault);
     }
 
     const badgesEl = document.getElementById('ui-passive-badges');
@@ -2445,8 +3234,12 @@ function updateAllUI() {
         badgesEl.innerHTML += `<span class="p-badge" style="background:rgba(16,185,129,0.2); color:#6ee7b7;">🔬</span>`;
     }
 
+    PERK_CATALOG.filter(p => p.combo && state.passives.combo[p.id]).forEach(p => {
+        badgesEl.innerHTML += `<span class="p-badge" style="background:rgba(129,140,248,0.2); color:#c7d2fe;">${p.icon}</span>`;
+    });
+
     document.getElementById('badge-rotate').textContent = state.rotateCharges;
-    document.getElementById('sub-rotate').textContent = state.rotateCharges > 0 ? tr.rotateSub : tr.rotateAdSub;
+    document.getElementById('sub-rotate').textContent = state.rotateCharges > 0 ? tr.rotateSub : (state.giftAvailable ? tr.rotateGiftSub : tr.emptySub);
 
     const btnGravity = document.getElementById('btn-gravity');
     btnGravity.disabled = state.gravityUses <= 0;
@@ -2456,10 +3249,18 @@ function updateAllUI() {
     document.getElementById('gravity-subtext').textContent = state.gravityUses > 0 ? tr.gravityReady : tr.gravityCharge(state.gravityCharge);
 
     const btnBomb = document.getElementById('btn-bomb');
+    const giftTip = state.giftAvailable && !seenTips.giftTaken && !state.isPaused;
+    document.getElementById('btn-rotate').classList.toggle('gift-pulse', giftTip && state.rotateCharges <= 0);
+    btnBomb.classList.toggle('gift-pulse', giftTip && state.bombCharges <= 0);
+    if (giftTip && !state.coach && state.tipTime <= 0 && !seenTips.gift && (state.rotateCharges <= 0 || state.bombCharges <= 0)) {
+        markTipSeen('gift');
+        showStageBanner(tr.tipGift, 5000);
+    }
     btnBomb.classList.toggle('bomb-active', state.bombTargeting);
+    btnBomb.classList.toggle('bomb-hint', !state.bombTargeting && bombWouldHelp());
     document.getElementById('badge-bomb').textContent = state.bombCharges;
     if (state.bombCharges <= 0) {
-        document.getElementById('bomb-subtext').textContent = tr.bombAdSub;
+        document.getElementById('bomb-subtext').textContent = state.giftAvailable ? tr.bombGiftSub : tr.emptySub;
     } else {
         document.getElementById('bomb-subtext').textContent = state.bombTargeting ? tr.bombTarget : tr.bombArea;
     }
@@ -2559,6 +3360,37 @@ function drawGlossyGem(c, x, y, size, theme, specialType = null, alpha = 1) {
     c.restore();
 }
 
+function drawStone(c, x, y, size) {
+    c.save();
+    c.translate(x, y);
+    c.scale(size / 40, size / 40);
+    const grad = c.createLinearGradient(0, 0, 0, 40);
+    grad.addColorStop(0, '#aab3c2');
+    grad.addColorStop(0.5, '#76818f');
+    grad.addColorStop(1, '#434c5a');
+    const poly = (pts, fill) => {
+        c.beginPath();
+        for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+        c.closePath();
+        c.fillStyle = fill;
+        c.fill();
+    };
+    poly([9, 1, 29, 2, 38, 9, 39, 28, 32, 38, 11, 39, 2, 31, 1, 11], grad);
+    c.strokeStyle = '#1f2733';
+    c.lineWidth = 1.5;
+    c.stroke();
+    poly([9, 2, 29, 3, 25, 11, 12, 12], 'rgba(255,255,255,0.35)');
+    poly([9, 2, 12, 12, 8, 25, 2, 30, 2, 11], 'rgba(255,255,255,0.14)');
+    poly([32, 37, 28, 29, 38, 27], 'rgba(0,0,0,0.22)');
+    c.strokeStyle = 'rgba(20,26,36,0.6)';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(21, 13); c.lineTo(18, 20); c.lineTo(23, 25); c.lineTo(20, 33);
+    c.moveTo(23, 25); c.lineTo(30, 22);
+    c.stroke();
+    c.restore();
+}
+
 function drawGoldenRelic(c, cx, cy, size, type = 'sun', timestamp = 0) {
     c.save();
     const shimmer = 0.5 + 0.5 * Math.sin(timestamp * 0.006 + cx * 0.1);
@@ -2628,7 +3460,7 @@ function drawGoldenRelic(c, cx, cy, size, type = 'sun', timestamp = 0) {
     c.restore();
 }
 
-function drawIceOverlay(c, x, y, size, layers, hasRelic = false) {
+function drawIceOverlay(c, x, y, size, layers, hasRelic = false, cracked = false) {
     c.save();
     const rad = Math.max(4, size * 0.18);
     roundRectPath(c, x, y, size, size, rad);
@@ -2654,7 +3486,105 @@ function drawIceOverlay(c, x, y, size, layers, hasRelic = false) {
         c.lineTo(x + size * 0.64, y + size * 0.38);
     }
     c.stroke();
+
+    if (cracked) {
+        // One hit already taken: bold cracks from side to side
+        const line = (pts) => {
+            c.beginPath();
+            for (let i = 0; i < pts.length; i += 2) c.lineTo(x + size * pts[i], y + size * pts[i + 1]);
+            c.stroke();
+        };
+        [['rgba(8, 47, 73, 0.75)', 4], ['#f0f9ff', 1.8]].forEach(([color, w]) => {
+            c.strokeStyle = color;
+            c.lineWidth = w;
+            line([0.04, 0.3, 0.24, 0.42, 0.36, 0.3, 0.58, 0.56, 0.74, 0.48, 0.96, 0.72]);
+            line([0.36, 0.3, 0.42, 0.04]);
+            line([0.58, 0.56, 0.46, 0.96]);
+        });
+    }
+
+    if (layers === 2) {
+        const br = size * 0.21;
+        const bx = x + size - br * 0.95;
+        const by = y + br * 0.95;
+        c.beginPath();
+        c.arc(bx, by, br, 0, Math.PI * 2);
+        c.fillStyle = '#0369a1';
+        c.fill();
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.fillStyle = '#ffffff';
+        c.font = `900 ${Math.round(br * 1.5)}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('2', bx, by + br * 0.08);
+    }
     c.restore();
+}
+
+// SPRITES: phones are slow at gradients and blurred shadows, so each picture is drawn once
+// and then only copied every frame. Cleared when the board size changes.
+const SPRITE_PAD = 6;
+function getSprite(key, w, h, pad, draw) {
+    let sp = spriteCache.get(key);
+    if (!sp) {
+        sp = document.createElement('canvas');
+        sp.width = Math.ceil((w + pad * 2) * dpr);
+        sp.height = Math.ceil((h + pad * 2) * dpr);
+        const g = sp.getContext('2d');
+        g.scale(dpr, dpr);
+        g.translate(pad, pad);
+        draw(g);
+        spriteCache.set(key, sp);
+    }
+    return sp;
+}
+function blitCell(sp, x, y, size, alpha = 1) {
+    const k = size / cellPx;
+    const old = ctx.globalAlpha;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sp, x - SPRITE_PAD * k, y - SPRITE_PAD * k, sp.width / dpr * k, sp.height / dpr * k);
+    ctx.globalAlpha = old;
+}
+function blitGem(x, y, size, theme, special, alpha = 1) {
+    blitCell(getSprite(`gem|${theme.main}|${theme.light}|${theme.dark}|${special || ''}`, cellPx, cellPx, SPRITE_PAD,
+        g => drawGlossyGem(g, 0, 0, cellPx, theme, special, 1)), x, y, size, alpha);
+}
+function blitStone(x, y, size) {
+    blitCell(getSprite('stone', cellPx, cellPx, SPRITE_PAD, g => drawStone(g, 0, 0, cellPx)), x, y, size);
+}
+function blitIce(x, y, layers, hasRelic, cracked) {
+    blitCell(getSprite(`ice|${layers}|${hasRelic}|${cracked}`, cellPx, cellPx, SPRITE_PAD,
+        g => drawIceOverlay(g, 0, 0, cellPx, layers, hasRelic, cracked)), x, y, cellPx);
+}
+function drawEmptyBoard(g) {
+    for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+            const { x, y } = cellToPixel(r, c);
+            roundRectPath(g, x, y, cellPx, cellPx, 6);
+            g.fillStyle = (r + c) % 2 === 1 ? 'rgba(30, 41, 59, 0.74)' : 'rgba(23, 33, 49, 0.74)';
+            g.fill();
+        }
+    }
+}
+// The dragged piece with its soft shadow, as one picture
+const DRAG_PAD = 30;
+let lastDragKey = ''; // only one is kept, so memory does not grow
+function dragSprite(piece, w, h) {
+    const sc = piece.specialCell;
+    const key = `drag|${piece.theme.main}|${JSON.stringify(piece.matrix)}|${sc ? `${sc.r},${sc.c},${sc.type}` : ''}`;
+    if (key !== lastDragKey) { spriteCache.delete(lastDragKey); lastDragKey = key; }
+    return getSprite(key, w, h, DRAG_PAD, g => {
+        g.shadowColor = 'rgba(0, 0, 0, 0.65)';
+        g.shadowBlur = 16;
+        g.shadowOffsetY = 10;
+        piece.matrix.forEach((row, r) => row.forEach((on, c) => {
+            if (!on) return;
+            const isSpec = sc && sc.r === r && sc.c === c;
+            drawGlossyGem(g, c * (cellPx + gapPx), r * (cellPx + gapPx), cellPx, piece.theme, isSpec ? sc.type : null, 0.96);
+        }));
+    });
 }
 
 function spawnIceShards(x, y, count = 10) {
@@ -2708,10 +3638,209 @@ function spawnParticles(x, y, color, count = 10) {
     }
 }
 
-function addFloatingText(x, y, text, color = '#ffffff', size = 15) {
+// --- BLAST EFFECT: blocks swell and whiten from the origin outwards, then break into shards ---
+function makeGlowSprite(rgb) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, `rgba(${rgb},1)`);
+    grad.addColorStop(0.35, `rgba(${rgb},0.45)`);
+    grad.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return cv;
+}
+const GLOW = {
+    white: makeGlowSprite('255,248,225'),
+    gold: makeGlowSprite('255,190,70'),
+    fire: makeGlowSprite('255,120,40'),
+    ice: makeGlowSprite('125,211,252')
+};
+
+// kind: 'burst' (round flash) or 'star' (rotating golden rays for a rescued relic)
+function spawnGlow(x, y, sprite, size, life, delay = 0, kind = 'burst') {
+    state.glows.push({ x, y, sprite, size, life, age: -delay, kind });
+}
+
+// Call BEFORE clearing the grid cell. Origin is in board pixels.
+function spawnBlockBreak(r, c, cell, originX, originY, power = 1) {
+    const pos = cellToPixel(r, c);
+    const x = pos.x + cellPx / 2;
+    const y = pos.y + cellPx / 2;
+    const dx = x - originX;
+    const dy = y - originY;
+    const dist = Math.hypot(dx, dy);
+    state.breaks.push({
+        x, y, dx, dy, dist, power,
+        theme: cell.theme,
+        special: cell.special,
+        stone: cell.stone,
+        age: 0,
+        delay: 0.03 + Math.min(0.28, (dist / (cellPx + gapPx)) * 0.034)
+    });
+}
+
+function shatterBlock(b) {
+    const base = b.dist > 1 ? Math.atan2(b.dy, b.dx) : 0;
+    const count = state.shards.length > 220 ? 4 : 7;
+    const unit = cellPx / 40;
+    const colors = [b.theme.main, b.theme.light, b.theme.main, b.theme.dark];
+    for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + Math.random() * 0.8;
+        const speed = (70 + Math.random() * 150) * unit * b.power;
+        const push = b.dist > 1 ? 70 * unit * b.power : 0;
+        const sides = 3 + Math.floor(Math.random() * 3);
+        const pts = [];
+        for (let k = 0; k < sides; k++) {
+            const pa = (k / sides) * Math.PI * 2 + Math.random() * 0.5;
+            const pr = 0.7 + Math.random() * 0.45;
+            pts.push(Math.cos(pa) * pr, Math.sin(pa) * pr);
+        }
+        state.shards.push({
+            x: b.x + Math.cos(a) * cellPx * 0.22,
+            y: b.y + Math.sin(a) * cellPx * 0.22,
+            vx: Math.cos(a) * speed + Math.cos(base) * push,
+            vy: Math.sin(a) * speed + Math.sin(base) * push - 60 * unit,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 14,
+            size: cellPx * (0.11 + Math.random() * 0.13),
+            pts,
+            color: colors[i % colors.length],
+            age: 0,
+            life: 0.6 + Math.random() * 0.45
+        });
+    }
+    spawnGlow(b.x, b.y, GLOW.white, cellPx * 1.7, 0.24);
+}
+
+function drawBlastEffects(dt) {
+    // 1) line beams: a bright bar that opens fast and collapses to a thin line
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = state.flashLines.length - 1; i >= 0; i--) {
+        const fl = state.flashLines[i];
+        fl.age = (fl.age || 0) + dt;
+        const p = fl.age / 0.42;
+        if (p >= 1) { state.flashLines.splice(i, 1); continue; }
+        const open = Math.min(1, fl.age / 0.09);
+        const half = (boardPx / 2 - gapPx) * open;
+        const thick = cellPx * Math.pow(1 - p, 1.6);
+        const fade = (1 - p) * (1 - p);
+        const isRow = fl.type === 'row';
+        const pos = isRow ? cellToPixel(fl.index, 0).y : cellToPixel(0, fl.index).x;
+        const mid = pos + cellPx / 2;
+        [[1, 'rgb(255,184,84)', 0.75], [0.42, 'rgb(255,246,224)', 1]].forEach(([k, color, a]) => {
+            ctx.globalAlpha = fade * a;
+            ctx.fillStyle = color;
+            const th = Math.max(1, thick * k);
+            if (isRow) roundRectPath(ctx, boardPx / 2 - half, mid - th / 2, half * 2, th, th / 2);
+            else roundRectPath(ctx, mid - th / 2, boardPx / 2 - half, th, half * 2, th / 2);
+            ctx.fill();
+        });
+    }
+    ctx.restore();
+
+    // 2) blocks waiting for the wave to reach them
+    for (let i = state.breaks.length - 1; i >= 0; i--) {
+        const b = state.breaks[i];
+        b.age += dt;
+        if (b.age >= b.delay) {
+            state.breaks.splice(i, 1);
+            shatterBlock(b);
+            continue;
+        }
+        const p = b.age / b.delay;
+        const s = cellPx * (1 + 0.12 * p);
+        if (b.stone) blitStone(b.x - s / 2, b.y - s / 2, s);
+        else blitGem(b.x - s / 2, b.y - s / 2, s, b.theme, b.special);
+        ctx.save();
+        ctx.globalAlpha = 0.25 + 0.55 * p;
+        ctx.fillStyle = '#fff8e1';
+        roundRectPath(ctx, b.x - s / 2, b.y - s / 2, s, s, Math.max(4, s * 0.18));
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // 3) shards
+    for (let i = state.shards.length - 1; i >= 0; i--) {
+        const sh = state.shards[i];
+        sh.age += dt;
+        const p = sh.age / sh.life;
+        if (p >= 1) { state.shards.splice(i, 1); continue; }
+        const drag = Math.exp(-2.2 * dt);
+        sh.vx *= drag;
+        sh.vy = sh.vy * drag + 620 * (cellPx / 40) * dt;
+        sh.x += sh.vx * dt;
+        sh.y += sh.vy * dt;
+        sh.rot += sh.vRot * dt;
+        const size = sh.size * (1 - Math.max(0, p - 0.6) / 0.4);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (1 - p) * 3);
+        ctx.translate(sh.x, sh.y);
+        ctx.rotate(sh.rot);
+        ctx.scale(size, size);
+        ctx.beginPath();
+        for (let k = 0; k < sh.pts.length; k += 2) ctx.lineTo(sh.pts[k], sh.pts[k + 1]);
+        ctx.closePath();
+        ctx.fillStyle = sh.color;
+        ctx.fill();
+        ctx.scale(0.5, 0.5);
+        ctx.translate(-0.25, -0.35);
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // 4) light on top
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = state.glows.length - 1; i >= 0; i--) {
+        const g = state.glows[i];
+        g.age += dt;
+        if (g.age < 0) continue;
+        const p = g.age / g.life;
+        if (p >= 1) { state.glows.splice(i, 1); continue; }
+        const grow = 1 - Math.pow(1 - Math.min(1, p * 1.8), 3);
+        if (g.kind === 'star') {
+            const fade = Math.pow(Math.sin(Math.PI * Math.min(1, p * 0.88 + 0.12)), 0.8);
+            ctx.globalAlpha = fade * 0.55;
+            ctx.fillStyle = '#ffb732';
+            for (let j = 0; j < 12; j++) {
+                const a = j * Math.PI / 6 + g.age * 1.6;
+                const len = g.size * (j % 2 ? 1 : 0.64) * grow;
+                const w = len * 0.07;
+                ctx.beginPath();
+                ctx.moveTo(g.x - Math.sin(a) * w, g.y + Math.cos(a) * w);
+                ctx.lineTo(g.x + Math.cos(a) * len, g.y + Math.sin(a) * len);
+                ctx.lineTo(g.x + Math.sin(a) * w, g.y - Math.cos(a) * w);
+                ctx.fill();
+            }
+            ctx.globalAlpha = fade * 0.8;
+            ctx.drawImage(g.sprite, g.x - g.size * 0.5, g.y - g.size * 0.5, g.size, g.size);
+        } else {
+            const s = g.size * (0.5 + 0.7 * grow);
+            ctx.globalAlpha = Math.pow(1 - p, 1.6);
+            ctx.drawImage(g.sprite, g.x - s / 2, g.y - s / 2, s, s);
+        }
+    }
+    ctx.restore();
+}
+
+// Texts wait for the blast to fade (delay) and move apart when two would overlap.
+function addFloatingText(x, y, text, color = '#ffffff', size = 15, delay = 0) {
+    y = Math.max(24, y);
+    const taken = (ty) => state.floatingTexts.some(ft => ft.alpha > 0.5 && Math.abs(ft.y - ty) < 21);
+    const startY = y;
+    while (taken(y) && y > 40) y -= 22;
+    if (taken(y)) {
+        y = startY;
+        while (taken(y) && y < boardPx - 20) y += 22;
+    }
     state.floatingTexts.push({
-        x: Math.min(Math.max(65, x), boardPx - 65),
-        y: Math.max(24, y),
+        x: Math.min(Math.max(95, x), boardPx - 95),
+        y,
+        delay,
         text,
         color,
         size,
@@ -2726,23 +3855,20 @@ function triggerBoardShake() {
     boardFrame.classList.add('board-shake');
 }
 
+let lastFrameTime = 0;
 function renderLoop(timestamp) {
+    const dt = Math.min(0.05, Math.max(0, (timestamp - (lastFrameTime || timestamp)) / 1000));
+    lastFrameTime = timestamp;
+    const k = dt * 60; // 1 at 60 frames per second: same animation speed on slow and fast screens
     ctx.save();
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, boardPx, boardPx);
 
-    for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < GRID_SIZE; c++) {
-            const { x, y } = cellToPixel(r, c);
-            const isAlt = (r + c) % 2 === 1;
-            roundRectPath(ctx, x, y, cellPx, cellPx, 6);
-            ctx.fillStyle = isAlt ? 'rgba(30, 41, 59, 0.74)' : 'rgba(23, 33, 49, 0.74)';
-            ctx.fill();
-        }
-    }
+    const bg = getSprite('board', boardPx, boardPx, 0, drawEmptyBoard);
+    ctx.drawImage(bg, 0, 0, bg.width / dpr, bg.height / dpr);
 
     const pulse = 0.7 + Math.sin(timestamp * 0.006) * 0.3;
-    if (state.stageHighlightTimer > 0) state.stageHighlightTimer--;
+    if (state.stageHighlightTimer > 0) state.stageHighlightTimer -= k;
 
     state.relics.forEach(rel => {
         if (rel.rescued) return;
@@ -2775,12 +3901,13 @@ function renderLoop(timestamp) {
             const cell = state.grid[r][c];
             if (cell) {
                 if (cell.scaleAnim < 1) {
-                    cell.scaleAnim = Math.min(1, cell.scaleAnim + 0.12);
+                    cell.scaleAnim = Math.min(1, cell.scaleAnim + 0.12 * k);
                 }
                 const { x, y } = cellToPixel(r, c);
                 const s = cellPx * cell.scaleAnim;
                 const offset = (cellPx - s) / 2;
-                drawGlossyGem(ctx, x + offset, y + offset, s, cell.theme, cell.special, 1);
+                if (cell.stone) blitStone(x + offset, y + offset, s);
+                else blitGem(x + offset, y + offset, s, cell.theme, cell.special);
             }
         }
     }
@@ -2790,7 +3917,7 @@ function renderLoop(timestamp) {
             if (state.ice[r][c] > 0) {
                 const { x, y } = cellToPixel(r, c);
                 const hasRelic = state.relics.some(rel => !rel.rescued && rel.r === r && rel.c === c);
-                drawIceOverlay(ctx, x, y, cellPx, state.ice[r][c], hasRelic);
+                blitIce(x, y, state.ice[r][c], hasRelic, state.crackedIce.has(`${r},${c}`));
             }
         }
     }
@@ -2817,31 +3944,36 @@ function renderLoop(timestamp) {
                     if (activePiece.matrix[r][c]) {
                         const { x, y } = cellToPixel(targetR + r, targetC + c);
                         const isSpec = activePiece.specialCell && activePiece.specialCell.r === r && activePiece.specialCell.c === c;
-                        drawGlossyGem(ctx, x, y, cellPx, activePiece.theme, isSpec ? activePiece.specialCell.type : null, 0.45);
+                        blitGem(x, y, cellPx, activePiece.theme, isSpec ? activePiece.specialCell.type : null, 0.45);
                     }
                 }
             }
 
             const predicted = getPredictedClears(activePiece, targetR, targetC);
             ctx.save();
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 2.5;
-            ctx.shadowColor = '#fbbf24';
-            ctx.shadowBlur = 12;
+            // Glow = wide pale line under the bright one (a blurred shadow is slow on phones)
+            const glowStroke = () => {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+                ctx.lineWidth = 8;
+                ctx.stroke();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+            };
 
             predicted.rows.forEach(r => {
                 const { y } = cellToPixel(r, 0);
                 roundRectPath(ctx, gapPx, y, boardPx - gapPx * 2, cellPx, 8);
                 ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
                 ctx.fill();
-                ctx.stroke();
+                glowStroke();
             });
             predicted.cols.forEach(c => {
                 const { x } = cellToPixel(0, c);
                 roundRectPath(ctx, x, gapPx, cellPx, boardPx - gapPx * 2, 8);
                 ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
                 ctx.fill();
-                ctx.stroke();
+                glowStroke();
             });
             ctx.restore();
         } else {
@@ -2899,40 +4031,12 @@ function renderLoop(timestamp) {
         const drawOriginX = (state.drag.clientX - rect.left) - pieceW / 2;
         const drawOriginY = (state.drag.clientY - rect.top - touchLift) - pieceH / 2;
 
-        ctx.save();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-        ctx.shadowBlur = 16;
-        ctx.shadowOffsetY = 10;
-        for (let r = 0; r < piece.matrix.length; r++) {
-            for (let c = 0; c < piece.matrix[0].length; c++) {
-                if (piece.matrix[r][c]) {
-                    const bx = drawOriginX + c * (cellPx + gapPx);
-                    const by = drawOriginY + r * (cellPx + gapPx);
-                    const isSpec = piece.specialCell && piece.specialCell.r === r && piece.specialCell.c === c;
-                    drawGlossyGem(ctx, bx, by, cellPx, piece.theme, isSpec ? piece.specialCell.type : null, 0.96);
-                }
-            }
-        }
-        ctx.restore();
+        const sp = dragSprite(piece, pieceW, pieceH);
+        ctx.drawImage(sp, drawOriginX - DRAG_PAD, drawOriginY - DRAG_PAD, sp.width / dpr, sp.height / dpr);
     }
 
-    for (let i = state.flashLines.length - 1; i >= 0; i--) {
-        const fl = state.flashLines[i];
-        ctx.save();
-        ctx.globalAlpha = fl.alpha;
-        ctx.fillStyle = fl.color;
-        if (fl.type === 'row') {
-            const { y } = cellToPixel(fl.index, 0);
-            roundRectPath(ctx, gapPx, y, boardPx - gapPx * 2, cellPx, 8);
-        } else {
-            const { x } = cellToPixel(0, fl.index);
-            roundRectPath(ctx, x, gapPx, cellPx, boardPx - gapPx * 2, 8);
-        }
-        ctx.fill();
-        ctx.restore();
-        fl.alpha -= 0.055;
-        if (fl.alpha <= 0) state.flashLines.splice(i, 1);
-    }
+    updateCoach(timestamp, dt);
+    drawBlastEffects(dt);
 
     for (let i = state.pulseRings.length - 1; i >= 0; i--) {
         const ring = state.pulseRings[i];
@@ -2944,17 +4048,17 @@ function renderLoop(timestamp) {
         ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
-        ring.radius += (ring.maxR - ring.radius) * 0.16;
-        ring.alpha -= 0.045;
+        ring.radius += (ring.maxR - ring.radius) * (1 - Math.pow(0.84, k));
+        ring.alpha -= 0.045 * k;
         if (ring.alpha <= 0) state.pulseRings.splice(i, 1);
     }
 
     for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.14;
-        p.alpha -= 0.028;
+        p.x += p.vx * k;
+        p.y += p.vy * k;
+        p.vy += 0.14 * k;
+        p.alpha -= 0.028 * k;
         if (p.alpha <= 0) {
             state.particles.splice(i, 1);
             continue;
@@ -2970,11 +4074,11 @@ function renderLoop(timestamp) {
 
     for (let i = state.iceShards.length - 1; i >= 0; i--) {
         const sh = state.iceShards[i];
-        sh.x += sh.vx;
-        sh.y += sh.vy;
-        sh.vy += 0.22;
-        sh.rot += sh.vRot;
-        sh.alpha -= 0.032;
+        sh.x += sh.vx * k;
+        sh.y += sh.vy * k;
+        sh.vy += 0.22 * k;
+        sh.rot += sh.vRot * k;
+        sh.alpha -= 0.032 * k;
         if (sh.alpha <= 0) {
             state.iceShards.splice(i, 1);
             continue;
@@ -2998,7 +4102,7 @@ function renderLoop(timestamp) {
 
     for (let i = state.flyingRelics.length - 1; i >= 0; i--) {
         const fr = state.flyingRelics[i];
-        fr.progress += 0.038;
+        fr.progress += 0.038 * k;
         if (fr.progress >= 1) {
             state.flyingRelics.splice(i, 1);
             const hudIcon = document.getElementById('hud-relic-icon');
@@ -3018,8 +4122,9 @@ function renderLoop(timestamp) {
 
     for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
         const ft = state.floatingTexts[i];
-        ft.y += ft.vy;
-        ft.alpha -= 0.018;
+        if (ft.delay > 0) { ft.delay -= dt; continue; }
+        ft.y += ft.vy * k;
+        ft.alpha -= 0.018 * k;
         if (ft.alpha <= 0) {
             state.floatingTexts.splice(i, 1);
             continue;
@@ -3028,8 +4133,10 @@ function renderLoop(timestamp) {
         ctx.globalAlpha = ft.alpha;
         ctx.font = `900 ${ft.size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         ctx.textAlign = 'center';
-        ctx.shadowColor = 'rgba(0,0,0,0.9)';
-        ctx.shadowBlur = 8;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(5,8,20,0.85)';
+        ctx.strokeText(ft.text, ft.x, ft.y);
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
@@ -3119,6 +4226,57 @@ window.addEventListener('pointerup', () => {
     }
 });
 
+// Bomb: tap a tile (a sliding finger is fine) or drag the bomb button onto the board.
+// Uses pointerup, because phones drop the click event when the finger moves a little.
+const btnBombEl = document.getElementById('btn-bomb');
+const bombAim = { id: null, fromButton: false, moved: false, startX: 0, startY: 0, wasArmed: false };
+
+function startBombAim(e, fromButton) {
+    if (state.isPaused || state.coach || state.drag.active || bombAim.id !== null) return;
+    if (fromButton ? state.bombCharges <= 0 : !state.bombTargeting) return;
+    sfx.unlock();
+    Object.assign(bombAim, {
+        id: e.pointerId, fromButton, moved: !fromButton,
+        startX: e.clientX, startY: e.clientY, wasArmed: state.bombTargeting
+    });
+    if (!fromButton) state.hoverCell = getCellFromPointer(e.clientX, e.clientY);
+}
+btnBombEl.addEventListener('pointerdown', (e) => startBombAim(e, true));
+boardCanvas.addEventListener('pointerdown', (e) => startBombAim(e, false));
+
+window.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== bombAim.id) return;
+    if (!bombAim.moved) {
+        if (Math.hypot(e.clientX - bombAim.startX, e.clientY - bombAim.startY) < 14) return;
+        bombAim.moved = true;
+        state.bombTargeting = true;
+        state.selectedSlot = null;
+        renderTrayCanvases();
+        updateAllUI();
+    }
+    state.hoverCell = getCellFromPointer(e.clientX, e.clientY);
+});
+window.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== bombAim.id) return;
+    bombAim.id = null;
+    if (!bombAim.moved) return; // plain tap on the button: its click handler arms the bomb
+    const { r, c } = getCellFromPointer(e.clientX, e.clientY);
+    state.hoverCell = { r: -1, c: -1 };
+    if (r >= 0 && state.bombTargeting && !state.isPaused) {
+        detonateBombAt(r, c);
+    } else if (bombAim.fromButton) {
+        state.bombTargeting = bombAim.wasArmed;
+        updateAllUI();
+    }
+});
+window.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== bombAim.id) return;
+    bombAim.id = null;
+    if (bombAim.fromButton) state.bombTargeting = bombAim.wasArmed;
+    state.hoverCell = { r: -1, c: -1 };
+    updateAllUI();
+});
+
 boardCanvas.addEventListener('pointermove', (e) => {
     if (state.isPaused || state.drag.active) return;
     state.hoverCell = getCellFromPointer(e.clientX, e.clientY);
@@ -3133,11 +4291,6 @@ boardCanvas.addEventListener('click', (e) => {
     sfx.unlock();
     const { r, c } = getCellFromPointer(e.clientX, e.clientY);
     if (r < 0 || c < 0) return;
-
-    if (state.bombTargeting) {
-        detonateBombAt(r, c);
-        return;
-    }
 
     if (state.selectedSlot !== null && state.tray[state.selectedSlot]) {
         placePieceOnBoard(state.selectedSlot, r, c);
@@ -3187,6 +4340,22 @@ document.getElementById('btn-pause-restart').addEventListener('click', () => {
     cgBridge.requestAd('midgame', () => {
         startNewGame();
     });
+});
+
+document.getElementById('btn-lb-start').addEventListener('click', lbOpen);
+document.getElementById('btn-lb-over').addEventListener('click', lbOpen);
+document.getElementById('lb-save').addEventListener('click', lbSaveName);
+document.getElementById('lb-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') lbSaveName(); });
+document.getElementById('lb-close').addEventListener('click', () => {
+    sfx.select();
+    lbRequest++; // drop a list that is still loading
+    document.getElementById('modal-lb').classList.add('hidden');
+});
+
+document.getElementById('btn-skip-coach').addEventListener('click', skipCoach);
+document.getElementById('btn-howto').addEventListener('click', () => {
+    sfx.select();
+    replayCoach();
 });
 
 document.getElementById('btn-sound').addEventListener('click', () => {
