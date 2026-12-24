@@ -54,6 +54,11 @@
             position: relative;
         }
 
+        /* Blur behind panels is slow on phones and tablets */
+        @media (pointer: coarse) {
+            .glass-panel, .overlay-backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        }
+
         .glass-panel {
             background: var(--panel-bg);
             border: 1px solid var(--panel-border);
@@ -1736,6 +1741,7 @@ const boardFrame = document.getElementById('board-frame');
 const boardStage = document.getElementById('board-stage');
 const traySlotEls = document.querySelectorAll('.tray-card');
 
+const spriteCache = new Map(); // ready-made pictures of blocks, ice, empty board (see SPRITES)
 let cellPx = 40;
 let gapPx = 4;
 let boardPx = 356;
@@ -1757,6 +1763,7 @@ function resizeBoard() {
     boardCanvas.style.height = `${boardPx}px`;
     boardCanvas.width = boardPx * dpr;
     boardCanvas.height = boardPx * dpr;
+    spriteCache.clear();
 
     renderTrayCanvases();
 }
@@ -3113,7 +3120,7 @@ function logStageEnd(res, movesLeft = state.movesLeft) {
         headers: { 'Content-Type': 'application/json' },
         keepalive: true, // still sent when the page is closing
         body: JSON.stringify({
-            v: 7, p: playLog.p, run: playLog.run, stage: state.stage, res,
+            v: 9, p: playLog.p, run: playLog.run, stage: state.stage, res,
             ml: Math.max(0, movesLeft), mt: playLog.total,
             fill: state.grid.flat().filter(Boolean).length,
             ice: remainingIce(),
@@ -3517,6 +3524,70 @@ function drawIceOverlay(c, x, y, size, layers, hasRelic = false, cracked = false
     c.restore();
 }
 
+// SPRITES: phones are slow at gradients and blurred shadows, so each picture is drawn once
+// and then only copied every frame. Cleared when the board size changes.
+const SPRITE_PAD = 6;
+function getSprite(key, w, h, pad, draw) {
+    let sp = spriteCache.get(key);
+    if (!sp) {
+        sp = document.createElement('canvas');
+        sp.width = Math.ceil((w + pad * 2) * dpr);
+        sp.height = Math.ceil((h + pad * 2) * dpr);
+        const g = sp.getContext('2d');
+        g.scale(dpr, dpr);
+        g.translate(pad, pad);
+        draw(g);
+        spriteCache.set(key, sp);
+    }
+    return sp;
+}
+function blitCell(sp, x, y, size, alpha = 1) {
+    const k = size / cellPx;
+    const old = ctx.globalAlpha;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sp, x - SPRITE_PAD * k, y - SPRITE_PAD * k, sp.width / dpr * k, sp.height / dpr * k);
+    ctx.globalAlpha = old;
+}
+function blitGem(x, y, size, theme, special, alpha = 1) {
+    blitCell(getSprite(`gem|${theme.main}|${theme.light}|${theme.dark}|${special || ''}`, cellPx, cellPx, SPRITE_PAD,
+        g => drawGlossyGem(g, 0, 0, cellPx, theme, special, 1)), x, y, size, alpha);
+}
+function blitStone(x, y, size) {
+    blitCell(getSprite('stone', cellPx, cellPx, SPRITE_PAD, g => drawStone(g, 0, 0, cellPx)), x, y, size);
+}
+function blitIce(x, y, layers, hasRelic, cracked) {
+    blitCell(getSprite(`ice|${layers}|${hasRelic}|${cracked}`, cellPx, cellPx, SPRITE_PAD,
+        g => drawIceOverlay(g, 0, 0, cellPx, layers, hasRelic, cracked)), x, y, cellPx);
+}
+function drawEmptyBoard(g) {
+    for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+            const { x, y } = cellToPixel(r, c);
+            roundRectPath(g, x, y, cellPx, cellPx, 6);
+            g.fillStyle = (r + c) % 2 === 1 ? 'rgba(30, 41, 59, 0.74)' : 'rgba(23, 33, 49, 0.74)';
+            g.fill();
+        }
+    }
+}
+// The dragged piece with its soft shadow, as one picture
+const DRAG_PAD = 30;
+let lastDragKey = ''; // only one is kept, so memory does not grow
+function dragSprite(piece, w, h) {
+    const sc = piece.specialCell;
+    const key = `drag|${piece.theme.main}|${JSON.stringify(piece.matrix)}|${sc ? `${sc.r},${sc.c},${sc.type}` : ''}`;
+    if (key !== lastDragKey) { spriteCache.delete(lastDragKey); lastDragKey = key; }
+    return getSprite(key, w, h, DRAG_PAD, g => {
+        g.shadowColor = 'rgba(0, 0, 0, 0.65)';
+        g.shadowBlur = 16;
+        g.shadowOffsetY = 10;
+        piece.matrix.forEach((row, r) => row.forEach((on, c) => {
+            if (!on) return;
+            const isSpec = sc && sc.r === r && sc.c === c;
+            drawGlossyGem(g, c * (cellPx + gapPx), r * (cellPx + gapPx), cellPx, piece.theme, isSpec ? sc.type : null, 0.96);
+        }));
+    });
+}
+
 function spawnIceShards(x, y, count = 10) {
     for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -3682,8 +3753,8 @@ function drawBlastEffects(dt) {
         }
         const p = b.age / b.delay;
         const s = cellPx * (1 + 0.12 * p);
-        if (b.stone) drawStone(ctx, b.x - s / 2, b.y - s / 2, s);
-        else drawGlossyGem(ctx, b.x - s / 2, b.y - s / 2, s, b.theme, b.special, 1);
+        if (b.stone) blitStone(b.x - s / 2, b.y - s / 2, s);
+        else blitGem(b.x - s / 2, b.y - s / 2, s, b.theme, b.special);
         ctx.save();
         ctx.globalAlpha = 0.25 + 0.55 * p;
         ctx.fillStyle = '#fff8e1';
@@ -3789,22 +3860,16 @@ let lastFrameTime = 0;
 function renderLoop(timestamp) {
     const dt = Math.min(0.05, Math.max(0, (timestamp - (lastFrameTime || timestamp)) / 1000));
     lastFrameTime = timestamp;
+    const k = dt * 60; // 1 at 60 frames per second: same animation speed on slow and fast screens
     ctx.save();
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, boardPx, boardPx);
 
-    for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < GRID_SIZE; c++) {
-            const { x, y } = cellToPixel(r, c);
-            const isAlt = (r + c) % 2 === 1;
-            roundRectPath(ctx, x, y, cellPx, cellPx, 6);
-            ctx.fillStyle = isAlt ? 'rgba(30, 41, 59, 0.74)' : 'rgba(23, 33, 49, 0.74)';
-            ctx.fill();
-        }
-    }
+    const bg = getSprite('board', boardPx, boardPx, 0, drawEmptyBoard);
+    ctx.drawImage(bg, 0, 0, bg.width / dpr, bg.height / dpr);
 
     const pulse = 0.7 + Math.sin(timestamp * 0.006) * 0.3;
-    if (state.stageHighlightTimer > 0) state.stageHighlightTimer--;
+    if (state.stageHighlightTimer > 0) state.stageHighlightTimer -= k;
 
     state.relics.forEach(rel => {
         if (rel.rescued) return;
@@ -3837,13 +3902,13 @@ function renderLoop(timestamp) {
             const cell = state.grid[r][c];
             if (cell) {
                 if (cell.scaleAnim < 1) {
-                    cell.scaleAnim = Math.min(1, cell.scaleAnim + 0.12);
+                    cell.scaleAnim = Math.min(1, cell.scaleAnim + 0.12 * k);
                 }
                 const { x, y } = cellToPixel(r, c);
                 const s = cellPx * cell.scaleAnim;
                 const offset = (cellPx - s) / 2;
-                if (cell.stone) drawStone(ctx, x + offset, y + offset, s);
-                else drawGlossyGem(ctx, x + offset, y + offset, s, cell.theme, cell.special, 1);
+                if (cell.stone) blitStone(x + offset, y + offset, s);
+                else blitGem(x + offset, y + offset, s, cell.theme, cell.special);
             }
         }
     }
@@ -3853,7 +3918,7 @@ function renderLoop(timestamp) {
             if (state.ice[r][c] > 0) {
                 const { x, y } = cellToPixel(r, c);
                 const hasRelic = state.relics.some(rel => !rel.rescued && rel.r === r && rel.c === c);
-                drawIceOverlay(ctx, x, y, cellPx, state.ice[r][c], hasRelic, state.crackedIce.has(`${r},${c}`));
+                blitIce(x, y, state.ice[r][c], hasRelic, state.crackedIce.has(`${r},${c}`));
             }
         }
     }
@@ -3880,31 +3945,36 @@ function renderLoop(timestamp) {
                     if (activePiece.matrix[r][c]) {
                         const { x, y } = cellToPixel(targetR + r, targetC + c);
                         const isSpec = activePiece.specialCell && activePiece.specialCell.r === r && activePiece.specialCell.c === c;
-                        drawGlossyGem(ctx, x, y, cellPx, activePiece.theme, isSpec ? activePiece.specialCell.type : null, 0.45);
+                        blitGem(x, y, cellPx, activePiece.theme, isSpec ? activePiece.specialCell.type : null, 0.45);
                     }
                 }
             }
 
             const predicted = getPredictedClears(activePiece, targetR, targetC);
             ctx.save();
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 2.5;
-            ctx.shadowColor = '#fbbf24';
-            ctx.shadowBlur = 12;
+            // Glow = wide pale line under the bright one (a blurred shadow is slow on phones)
+            const glowStroke = () => {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+                ctx.lineWidth = 8;
+                ctx.stroke();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+            };
 
             predicted.rows.forEach(r => {
                 const { y } = cellToPixel(r, 0);
                 roundRectPath(ctx, gapPx, y, boardPx - gapPx * 2, cellPx, 8);
                 ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
                 ctx.fill();
-                ctx.stroke();
+                glowStroke();
             });
             predicted.cols.forEach(c => {
                 const { x } = cellToPixel(0, c);
                 roundRectPath(ctx, x, gapPx, cellPx, boardPx - gapPx * 2, 8);
                 ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
                 ctx.fill();
-                ctx.stroke();
+                glowStroke();
             });
             ctx.restore();
         } else {
@@ -3962,21 +4032,8 @@ function renderLoop(timestamp) {
         const drawOriginX = (state.drag.clientX - rect.left) - pieceW / 2;
         const drawOriginY = (state.drag.clientY - rect.top - touchLift) - pieceH / 2;
 
-        ctx.save();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-        ctx.shadowBlur = 16;
-        ctx.shadowOffsetY = 10;
-        for (let r = 0; r < piece.matrix.length; r++) {
-            for (let c = 0; c < piece.matrix[0].length; c++) {
-                if (piece.matrix[r][c]) {
-                    const bx = drawOriginX + c * (cellPx + gapPx);
-                    const by = drawOriginY + r * (cellPx + gapPx);
-                    const isSpec = piece.specialCell && piece.specialCell.r === r && piece.specialCell.c === c;
-                    drawGlossyGem(ctx, bx, by, cellPx, piece.theme, isSpec ? piece.specialCell.type : null, 0.96);
-                }
-            }
-        }
-        ctx.restore();
+        const sp = dragSprite(piece, pieceW, pieceH);
+        ctx.drawImage(sp, drawOriginX - DRAG_PAD, drawOriginY - DRAG_PAD, sp.width / dpr, sp.height / dpr);
     }
 
     updateCoach(timestamp, dt);
@@ -3992,17 +4049,17 @@ function renderLoop(timestamp) {
         ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
-        ring.radius += (ring.maxR - ring.radius) * 0.16;
-        ring.alpha -= 0.045;
+        ring.radius += (ring.maxR - ring.radius) * (1 - Math.pow(0.84, k));
+        ring.alpha -= 0.045 * k;
         if (ring.alpha <= 0) state.pulseRings.splice(i, 1);
     }
 
     for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.14;
-        p.alpha -= 0.028;
+        p.x += p.vx * k;
+        p.y += p.vy * k;
+        p.vy += 0.14 * k;
+        p.alpha -= 0.028 * k;
         if (p.alpha <= 0) {
             state.particles.splice(i, 1);
             continue;
@@ -4018,11 +4075,11 @@ function renderLoop(timestamp) {
 
     for (let i = state.iceShards.length - 1; i >= 0; i--) {
         const sh = state.iceShards[i];
-        sh.x += sh.vx;
-        sh.y += sh.vy;
-        sh.vy += 0.22;
-        sh.rot += sh.vRot;
-        sh.alpha -= 0.032;
+        sh.x += sh.vx * k;
+        sh.y += sh.vy * k;
+        sh.vy += 0.22 * k;
+        sh.rot += sh.vRot * k;
+        sh.alpha -= 0.032 * k;
         if (sh.alpha <= 0) {
             state.iceShards.splice(i, 1);
             continue;
@@ -4046,7 +4103,7 @@ function renderLoop(timestamp) {
 
     for (let i = state.flyingRelics.length - 1; i >= 0; i--) {
         const fr = state.flyingRelics[i];
-        fr.progress += 0.038;
+        fr.progress += 0.038 * k;
         if (fr.progress >= 1) {
             state.flyingRelics.splice(i, 1);
             const hudIcon = document.getElementById('hud-relic-icon');
@@ -4067,8 +4124,8 @@ function renderLoop(timestamp) {
     for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
         const ft = state.floatingTexts[i];
         if (ft.delay > 0) { ft.delay -= dt; continue; }
-        ft.y += ft.vy;
-        ft.alpha -= 0.018;
+        ft.y += ft.vy * k;
+        ft.alpha -= 0.018 * k;
         if (ft.alpha <= 0) {
             state.floatingTexts.splice(i, 1);
             continue;
@@ -4077,13 +4134,10 @@ function renderLoop(timestamp) {
         ctx.globalAlpha = ft.alpha;
         ctx.font = `900 ${ft.size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         ctx.textAlign = 'center';
-        ctx.shadowColor = 'rgba(0,0,0,0.9)';
-        ctx.shadowBlur = 8;
         ctx.lineJoin = 'round';
         ctx.lineWidth = 4;
         ctx.strokeStyle = 'rgba(5,8,20,0.85)';
         ctx.strokeText(ft.text, ft.x, ft.y);
-        ctx.shadowBlur = 0;
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
