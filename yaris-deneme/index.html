@@ -44,11 +44,15 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
 @media(max-height:560px){.tabela{width:min(640px,100%);padding:12px 18px}.tabela h1{font-size:30px}.tabela h1 small{display:inline;font-size:14px;margin-right:8px}.hat{margin:9px 0}.arabalar{grid-template-columns:repeat(4,1fr)}.arabalar img{height:44px}.ana{margin-top:9px;padding:9px;font-size:19px}.tus{margin-top:7px;font-size:13px}#harita{width:84px;height:112px;top:56px}.sira{font-size:54px}.gosterge .h{font-size:50px}.dokunmatik .gosterge{right:calc(max(22px,env(safe-area-inset-right)) + 136px);width:104px;bottom:20px}.dokunmatik .gosterge .h{font-size:42px}.dokunmatik .gosterge .h small{font-size:14px;margin-left:3px}.kart>div{padding:12px 18px}.kart h2{font-size:26px}#sonuc-liste{margin:6px 0}#sonuc-liste li{padding:2px 10px;font-size:16px}#sonuc-not{font-size:13px}.ikinci{margin-top:7px;padding:7px;font-size:15px}}
 @media(max-width:600px){#menu{align-items:flex-end;padding:12px;background:none}.tabela{padding:14px 16px}.tabela h1{font-size:34px}.arabalar img{height:52px}.hat{margin:12px 0}.hat li{font-size:12px}#harita{width:90px;height:120px}.sira{font-size:58px}#soz{top:200px;max-width:88vw;width:max-content;transform:translate(-50%,-320px)}.dokunmatik .gosterge{right:auto;left:20px;width:150px;bottom:128px;text-align:left}#yazi{top:33%}.gosterge .h{font-size:50px}}
 @media(max-height:560px){.dokunmatik #harita{top:max(8px,env(safe-area-inset-top));right:calc(max(14px,env(safe-area-inset-right)) + 152px)}#soz{max-width:44vw}.dokunmatik #soz{left:42%}}
+/* v13: turbo okların üstünde de çıkabilir, drift yazısı */
+#hud #b-turbo2{display:none;width:200px;height:52px;left:max(22px,env(safe-area-inset-left));bottom:calc(max(20px,env(safe-area-inset-bottom)) + 106px);background:#FFC21A;color:#1B2440;border-color:#fff}#hud #b-turbo2.var{display:grid}#hud #b-turbo2.basili{background:#FF6A3D}#hud #b-turbo[hidden],#hud #b-turbo2[hidden]{display:none}.ters #hud #b-turbo2{left:auto;right:max(22px,env(safe-area-inset-right))}
+#drift-yazi{position:absolute;left:0;right:0;top:44%;text-align:center;font-weight:900;font-style:italic;font-size:36px;line-height:1;color:#FFC21A;-webkit-text-stroke:2px rgba(20,26,44,.6);paint-order:stroke fill;visibility:hidden}#drift-yazi.acik{visibility:visible}
 /* v12: telefon ayarları (gaz, okların yeri) */
 .tabela,.kart>div{touch-action:pan-y}.ayar{display:flex;align-items:center;gap:6px;margin-top:10px;font-weight:700;font-size:15px}.ayar span:nth-of-type(2){margin-left:10px}.ayar button{flex:1;min-height:40px;padding:4px;border-radius:9px;border:3px solid transparent;background:#FFF3CF;color:#1B2440;font-weight:800;font-size:15px}.ayar button.secili{background:#fff;border-color:#C8372D}#mola .ayar button{background:rgba(255,255,255,.14);color:#fff}#mola .ayar button.secili{background:#F2B705;color:#1B2440;border-color:#F2B705}
 .tel #b-gaz{display:none;width:104px;height:124px;right:max(22px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom))}.elgaz .tel #b-gaz{display:grid}.elgaz .tel #b-pedal{width:104px;right:calc(max(22px,env(safe-area-inset-right)) + 114px)}.elgaz #hud #b-turbo{width:104px;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 134px)}
 .ters .tel #t-sag{left:auto;right:max(22px,env(safe-area-inset-right))}.ters .tel #t-sol{left:auto;right:calc(max(22px,env(safe-area-inset-right)) + 106px)}.ters .tel #b-pedal,.ters .tel #b-gaz,.ters #hud #b-turbo{right:auto;left:max(22px,env(safe-area-inset-left))}.ters.elgaz .tel #b-pedal{right:auto;left:calc(max(22px,env(safe-area-inset-left)) + 114px)}
-@media(max-height:560px){.dokunmatik.elgaz .gosterge{right:calc(max(22px,env(safe-area-inset-right)) + 232px)}.dokunmatik.ters .gosterge{right:auto;left:calc(max(22px,env(safe-area-inset-left)) + 136px)}.dokunmatik.ters.elgaz .gosterge{left:auto;right:calc(max(22px,env(safe-area-inset-right)) + 212px)}.dokunmatik .hat{display:none}.dokunmatik .arabalar img{height:38px}.dokunmatik .alan-btn{margin-top:8px;padding:6px}.dokunmatik .ayar{margin-top:7px}.dokunmatik .ayar button{min-height:36px}.dokunmatik .tabela{padding:8px 16px}.dokunmatik #mola .ikinci{margin-top:6px;padding:6px}.dokunmatik #mola .ana{margin-top:6px}}
+@media(max-height:560px){.dokunmatik.elgaz .gosterge{right:calc(max(22px,env(safe-area-inset-right)) + 232px)}.dokunmatik.ters .gosterge{right:auto;left:calc(max(22px,env(safe-area-inset-left)) + 136px)}.dokunmatik.ters.elgaz .gosterge{left:auto;right:calc(max(22px,env(safe-area-inset-right)) + 212px)}.dokunmatik .hat{display:none}.dokunmatik .arabalar img{height:38px}.dokunmatik .alan-btn{margin-top:8px;padding:6px}.dokunmatik .ayar{margin-top:7px}.dokunmatik .ayar button{min-height:36px}.dokunmatik .tabela{padding:8px 16px}.dokunmatik #mola .ikinci{margin-top:6px;padding:6px}.dokunmatik #mola .ana{margin-top:6px}.dokunmatik #mola .ayar button{min-height:33px}
+.dokunmatik #basla,.dokunmatik #alan-btn{display:inline-block;vertical-align:middle;height:46px;margin-top:8px;padding:2px 8px}.dokunmatik #basla{width:56%}.dokunmatik #alan-btn{width:42%;margin-left:2%;font-size:13px;line-height:1.1}.dokunmatik .arabalar button{padding-top:2px;padding-bottom:3px}.dokunmatik .arabalar small{display:none}.dokunmatik .tabela .tus{margin-top:5px;font-size:12px;line-height:1.2}.dokunmatik .tabela h1{font-size:24px}.dokunmatik .osm,.dokunmatik #en-iyi{margin-top:2px;font-size:11px}}
 </style><script>/**
  * @license
  * Copyright 2010-2021 Three.js Authors
@@ -61,16 +65,16 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
  <div class="sol-ust"><div class="sira"><span id="sira">6</span><span>/6</span></div><div id="sure">0:00.00</div><div id="kalan"></div></div>
  <div class="dugmeler"><button id="ses-btn">Ses açık</button><button id="mola-btn">Mola</button></div><canvas id="harita"></canvas>
  <div class="gosterge"><div class="h"><span id="hiz">0</span><small>km/s</small></div><label id="vites">1. vites</label><div id="turbo"><div id="turbo-dolu"></div></div></div>
- <div id="yazi"></div><div id="soz"></div>
- <div class="tel"><div id="t-sol"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></div><div id="t-sag"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></div><div id="b-gaz">GAZ</div><div id="b-pedal">FREN</div><button id="b-turbo">TURBO</button></div></div>
+ <div id="yazi"></div><div id="drift-yazi">DRIFT</div><div id="soz"></div>
+ <div class="tel"><div id="t-sol"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></div><div id="t-sag"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></div><div id="b-gaz">GAZ</div><div id="b-pedal">FREN</div><button id="b-turbo">TURBO</button><button id="b-turbo2">TURBO</button></div></div>
 <div id="menu"><div class="tabela"><h1><small>Makas Ailesi</small>Kadıköy Yarışı</h1>
  <ul class="hat"><li>Boğa</li><li>Rıhtım</li><li>Haydarpaşa</li><li>Demir köprü</li><li>AVM</li></ul>
  <div class="arabalar"><button data-araba="baba"><img alt="">Baba<small>Dengeli</small></button><button data-araba="anne"><img alt="">Anne<small>Sakin, sağlam</small></button><button data-araba="kiz"><img alt="">Kız Kardeş<small>Virajda çevik</small></button><button data-araba="erkek"><img alt="">Erkek Kardeş<small>Düzde en hızlı</small></button></div>
  
- <div class="telde"><div class="ayar"><span>Gaz</span><button data-ayar="gaz:oto">Otomatik</button><button data-ayar="gaz:el">Pedalla</button><span>Oklar</span><button data-ayar="ok:sol">Solda</button><button data-ayar="ok:sag">Sağda</button></div></div><button id="basla" class="ana">Yarışa başla</button><button id="alan-btn" class="alan-btn">Serbest sürüş (virajlı geniş pist, araç yok)</button>
+ <div class="telde"><div class="ayar"><span>Gaz</span><button data-ayar="gaz:oto">Otomatik</button><button data-ayar="gaz:el">Pedalla</button><span>Oklar</span><button data-ayar="ok:sol">Solda</button><button data-ayar="ok:sag">Sağda</button></div><div class="ayar"><span>Turbo</span><button data-ayar="turbo:sol">Solda</button><button data-ayar="turbo:sag">Sağda</button><button data-ayar="turbo:iki">İki yanda</button></div></div><button id="basla" class="ana">Yarışa başla</button><button id="alan-btn" class="alan-btn">Serbest sürüş (virajlı geniş pist, araç yok)</button>
  <p class="tus pcde"><b>Oklar</b> ya da <b>WASD</b>: sür. <b>Aşağı</b>: fren. Dönerken <b>Boşluk</b>: hafif drift, yönü bırakınca toparlar. <b>Shift</b>: turbo. <b>R</b>: baştan.<br>Viraja girmeden gazı kes. Temiz viraj hız ve turbo kazandırır.</p><p class="tus telde" id="tel-anlat"></p>
  <p id="en-iyi"></p><p class="osm">Harita: © OpenStreetMap katkıcıları</p></div></div>
-<div id="mola" class="kart gizli"><div><h2>Mola</h2><button id="devam" class="ana">Devam et</button><div class="telde"><div class="ayar"><span>Gaz</span><button data-ayar="gaz:oto">Otomatik</button><button data-ayar="gaz:el">Pedalla</button><span>Oklar</span><button data-ayar="ok:sol">Solda</button><button data-ayar="ok:sag">Sağda</button></div></div><button id="bastan" class="ikinci">Baştan başla</button><button id="kayit-btn2" class="ikinci">Sürüş kaydını indir</button><button id="mola-menu" class="ikinci">Araba seçimine dön</button></div></div>
+<div id="mola" class="kart gizli"><div><h2>Mola</h2><button id="devam" class="ana">Devam et</button><div class="telde"><div class="ayar"><span>Gaz</span><button data-ayar="gaz:oto">Otomatik</button><button data-ayar="gaz:el">Pedalla</button><span>Oklar</span><button data-ayar="ok:sol">Solda</button><button data-ayar="ok:sag">Sağda</button></div><div class="ayar"><span>Turbo</span><button data-ayar="turbo:sol">Solda</button><button data-ayar="turbo:sag">Sağda</button><button data-ayar="turbo:iki">İki yanda</button></div></div><button id="bastan" class="ikinci">Baştan başla</button><button id="kayit-btn2" class="ikinci">Sürüş kaydını indir</button><button id="mola-menu" class="ikinci">Araba seçimine dön</button></div></div>
 <div id="sonuc" class="kart gizli"><div><h2 id="sonuc-baslik"></h2><ol id="sonuc-liste"></ol><p id="sonuc-not"></p><button id="tekrar" class="ana">Tekrar yarış</button><button id="menuye" class="ikinci">Araba seçimine dön</button><button id="kayit-btn" class="ikinci">Sürüş kaydını indir</button></div></div>
 <div id="cevir"><i></i>Telefonu yan çevir<button id="cevir-btn" class="ana">Tam ekran aç</button></div>
 <div id="yukle">Kadıköy kuruluyor…</div>
@@ -1742,7 +1746,7 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
     const ARAC_DONUS = () => ARABALAR[O.kim] ? ARABALAR[O.kim].donus : 1; let bosSure = 0;
     let kayit = [], kayitSay = 0; const KAYIT_ALAN = ['sure', 's', 'x', 'psi', 'hiz', 'yanHiz', 'tus', 'direksiyon', 'kayma', 'sira', 'turbo', 'kenar', 'carpma', 'kare_sn', 'dokunma', 'yol_egri', 'surus', 'alan'];
     function kayitYaz(dt) { if ((kayitSay += dt) < 0.1) return; kayitSay = 0; const r = (v, n = 2) => +(+v).toFixed(n); kayit.push([r(sure), r(alan ? ALAN.rs : O.s, 1), r(alan ? ALAN.rx : O.x), r(alan ? ALAN.h - ALAN.rh : O.psi, 3), r(O.v, 1), r(O.vx, 1), ['sol', 'sag', 'gaz', 'fren', 'el', 'turbo'].map((k, i) => tuslar[k] || [dokunmatikYon < 0, dokunmatikYon > 0, telGaz(), dokunmatikFren, dokunmatikEl, dokunmatikTurbo][i] ? 1 : 0).join(''), r(S.direksiyon), O.driftYon, siraBul(), Math.round(O.turbo), O.duvar, O.carpma, Math.round(kareHiz), dokunmatikAktif ? r(dokunmatikYon) : 0, r(egri(O.s), 4), mod, alan ? 1 : 0]); }
-    function kayitIndir() { const b = new Blob([JSON.stringify({ surum: 'yaris_v12', gaz: TEL.gaz, oklar: TEL.ok, araba: O.kim, sira: O.bitti, sure: O.zaman, ekran: [innerWidth, innerHeight], alan: KAYIT_ALAN, veri: kayit })], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kadikoy_surus_${Date.now()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    function kayitIndir() { const b = new Blob([JSON.stringify({ surum: 'yaris_v13', gaz: TEL.gaz, oklar: TEL.ok, turbo: TEL.turbo, araba: O.kim, sira: O.bitti, sure: O.zaman, ekran: [innerWidth, innerHeight], alan: KAYIT_ALAN, veri: kayit })], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kadikoy_surus_${Date.now()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
     let sonSira = 5, sonGecilen = null, kamS = 0, kamX = 0, kamH = null, hazirKare = 0;
     const siraBul = () => 1 + rakipler.filter(r => r.bitti ? (!O.bitti || r.bitti < O.bitti) : !O.bitti && r.s > O.s).length;
     function turboEkle(n, yazi, renk) { O.turbo = Math.min(100, O.turbo + n); if (yazi) buyukYazi(yazi, renk); }
@@ -1785,28 +1789,34 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
     // v9 HAFİF DRIFT: sadece yön + el freni başlatır (dokunmak yeter). Yön tuşu bırakılınca, ters basılınca, frende ya da viraj bitince hemen toparlar; kendiliğinden öbür tarafa savrulmaz.
     // ACI = düz direksiyonda kayma açısı, IC/DIS = içe/dışa çevirince açı farkı, YAY/SON = burnun savrulma hızı/sönümü, G = kayarken yan tutuş, YOL = yolun yayını izleme,
     // YON/TOP = direksiyonun gidişe etkisi, SURT = kaymanın yediği hız, ASIRI = viraja fazla hızlı girince lastiğin ek yavaşlatması, BIRAK = yön bırakılınca kaç sn'de toparlamaya geçer, ILERI = kaç sn sonraki viraja bakılır
-    const TEL = { yardim: 1, gaz: 'oto', ok: 'sol' };      // telefonda ok tuşları: 1 = tuş yola göre açı seçer, 0 = bilgisayardaki gibi
+    const TEL = { yardim: 1, gaz: 'oto', ok: 'sol', turbo: 'iki' };      // telefonda ok tuşları: 1 = tuş yola göre açı seçer, 0 = bilgisayardaki gibi
     const DR = { HIZ: 11, ACI: 0.2, IC: 0.08, DIS: 0.08, EL: 0.05, YAY: 6.5, SON: 1, G: 21, YOL: 0.94, YON: 0.3, TOP: 2.4, SURT: 5, ASIRI: 4.5, ELFREN: 4, CEVIR: 0.15, BIRAK: 0.12, ILERI: 0.7, EGRI: 0.009 };
+    // v13 (telefon): virajda ok SURE sn basılı tutulunca hafif drift kendiliğinden başlar. ACI = açının DR'ye oranı, SURT = yediği hızın oranı, ALAN = boş alanda bekleme (sn), BIRAK = ok bırakılınca kaç sn daha sürer (kısa dokunuşlarda açılıp kapanmasın). Düz yolda şerit değiştirmek drift başlatmaz.
+    const OTO = { SURE: 0.2, HIZ: 14, ACI: 0.68, SURT: 0.5, EGRI: 0.012, ALAN: 0.45, YAZI: 0.09, BIRAK: 0.3 };
+    function otoDrift(dt, yon, V, gaz, fren) {
+        O.okSure = yon && yon === O.okYon ? (O.okSure || 0) + dt : 0; O.okYon = yon; if (!dokunmatikAktif || !yon || fren || !gaz || V < OTO.HIZ) return false;
+        return alan && !ALAN.rota ? O.okSure > OTO.ALAN : O.okSure > OTO.SURE && Math.max(egri(O.s) * yon, virajIleride(V) * yon) > OTO.EGRI;
+    }
     function virajIleride(V) { let en = 0; if (alan && !ALAN.rota) return 0; for (let i = 0; i <= 5; i++) { const k = egri(O.s + V * DR.ILERI * i / 5); if (Math.abs(k) > DR.EGRI) { en = k; break; } } return en; }
     function driftBasla(yon) { const c = O.dr; O.dr = { yon, t: 0, bos: 0, gazsiz: 0, topla: false, b1: c ? c.b1 : 0 }; O.drEl = 0; O.drSay = (O.drSay || 0) + 1; }
     function driftKarar(dt, V, g, gaz, fren, el0) {
         const yon = Math.abs(g) > 0.3 ? Math.sign(g) : 0, ilk = el0 && !O.elOnce; O.elOnce = el0;
-        O.drEl = ilk ? 0.3 : Math.max(0, (O.drEl || 0) - dt); const bas = O.drEl > 0, d = O.dr;
+        O.drEl = ilk ? 0.3 : Math.max(0, (O.drEl || 0) - dt); const oto = otoDrift(dt, yon, V, gaz, fren), bas = O.drEl > 0 || oto, d = O.dr;
         if (O.kenarda > 0.2 || V < 7) { O.dr = null; return; }
-        if (!d || (d.topla && yon && yon !== d.yon)) { if (yon && !fren && V > DR.HIZ && bas) driftBasla(yon); return; }
+        if (!d || (d.topla && yon && yon !== d.yon)) { if (yon && !fren && V > DR.HIZ && bas) { driftBasla(yon); O.dr.hafif = oto; } return; }
         if (d.topla) { if (bas && yon === d.yon && !fren) { d.topla = false; d.bos = 0; } return; }
         d.t += dt; d.gazsiz = gaz || el0 ? 0 : d.gazsiz + dt;
         const duz = d.t > 0.5 && !el0 && !(alan && !ALAN.rota) && egri(O.s) * d.yon < 0.004 && virajIleride(V) * d.yon <= 0;      // viraj bitti
         d.bos = yon === d.yon && !duz ? 0 : d.bos + dt;
-        if (fren || (yon && yon !== d.yon) || d.gazsiz > 0.7 || (d.bos > DR.BIRAK && d.t > 0.35)) d.topla = true;
+        if (fren || (yon && yon !== d.yon) || d.gazsiz > 0.7 || (d.bos > (d.hafif ? OTO.BIRAK : DR.BIRAK) && d.t > 0.35)) d.topla = true;
     }
     function driftFizik(dt, u, y, g, gaz, fren, el0) {
         const d = O.dr, V = Math.max(1, Math.hypot(u, y)), kayma = Math.atan2(y, Math.max(0.5, u)); let b = -kayma; S.direksiyon += (g - S.direksiyon) * (1 - Math.exp(-dt / DR.CEVIR));
-        const dir = S.direksiyon, ay = dir * d.yon, aci = d.topla ? 0 : d.yon * (DR.ACI + (ay > 0 ? DR.IC : DR.DIS) * ay + (el0 ? DR.EL : 0)) * (gaz || el0 ? 1 : 0.75);
+        const dir = S.direksiyon, ay = dir * d.yon, aci = d.topla ? 0 : d.yon * (d.hafif ? OTO.ACI : 1) * (DR.ACI + (ay > 0 ? DR.IC : DR.DIS) * ay + (el0 ? DR.EL : 0)) * (gaz || el0 ? 1 : 0.75);
         d.b1 += ((aci - b) * DR.YAY * DR.YAY - 2 * DR.SON * DR.YAY * d.b1) * dt; b += d.b1 * dt;
         const gidis = O.psi + kayma, sinir = DR.G / V; let w = egri(O.s + V * 0.1) * V * DR.YOL + (alan && !ALAN.rota ? dir * 0.8 : (dir * DR.YON - gidis) * DR.TOP); const asiri = Math.min(1, Math.max(0, Math.abs(w) - sinir) * V / 10); w = Math.max(-sinir, Math.min(sinir, w));
         const tepe = AYAR.maxHiz * SD.HIZ + (O.turboAcik ? Y.turboHiz : 0);
-        let ax = (fren ? -SD.FREN : gaz ? (V < tepe ? AYAR.ivme * SD.IVME * Math.pow(1 - V / tepe, 1.1) + (O.turboAcik ? 7 * Math.min(1, (tepe - V) / 6) : 0) : -4) : -SD.MOTFREN) - DR.SURT * Math.abs(Math.sin(b)) - DR.ASIRI * asiri - (el0 ? DR.ELFREN : 0);
+        let ax = (fren ? -SD.FREN : gaz ? (V < tepe ? AYAR.ivme * SD.IVME * Math.pow(1 - V / tepe, 1.1) + (O.turboAcik ? 7 * Math.min(1, (tepe - V) / 6) : 0) : -4) : -SD.MOTFREN) - DR.SURT * (d.hafif ? OTO.SURT : 1) * Math.abs(Math.sin(b)) - DR.ASIRI * asiri - (el0 ? DR.ELFREN : 0);
         const V2 = Math.max(0, V + ax * dt), g2 = gidis + w * dt; O.psi = g2 + b; O.r = w + d.b1; O.pati = gaz ? 0.5 : 0; O.yuk = 0;
         let [u2, y2] = kenarTut(V2 * Math.cos(b), -V2 * Math.sin(b), V, dt);
         if (d.topla && Math.abs(b) < 0.07) { O.dr = null; O.r = w; }
@@ -1955,7 +1965,7 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
         O.turboAcik = (tuslar.turbo || dokunmatikTurbo) && O.turbo > 0 && gaz && !fren; if (O.turboAcik) O.turbo = Math.max(0, O.turbo - Y.turboBiter * dt);
         let c = Math.cos(O.psi), sn = Math.sin(O.psi), [ile, yan, gazK, frenK] = [surusDriver, surusYumusak, surusGercek, surusDriver][mod - 1](dt, O.v * c + O.vx * sn, O.vx * c - O.v * sn, g, gaz, fren, el0, etkin);
         // Kayma: duman, ses, kayıt (2. sürüş kendi drift kuralını kullanır)
-        const kayiyor = mod === 2 ? !!O.driftYon : Math.abs(O.kayAr) > (drv() ? 0.17 : 0.2) && O.v > 7; if (mod !== 2) { O.driftYon = kayiyor ? -Math.sign(O.kayAr) : 0; O.driftSure = kayiyor ? O.driftSure + dt : 0; if (drv() && kayiyor) O.turbo = Math.min(100, O.turbo + 11 * dt); }
+        const kayiyor = mod === 2 ? !!O.driftYon : Math.abs(O.kayAr) > (O.dr && O.dr.hafif ? OTO.YAZI : drv() ? 0.17 : 0.2) && O.v > 7; if (mod !== 2) { O.driftYon = kayiyor ? -Math.sign(O.kayAr) : 0; O.driftSure = kayiyor ? O.driftSure + dt : 0; if (drv() && kayiyor) O.turbo = Math.min(100, O.turbo + (O.dr && O.dr.hafif ? 6 : 11) * dt); }
         O.enDrift = Math.max(O.enDrift, O.driftSure); O.drift += ((kayiyor ? 1 : 0) - O.drift) * (1 - Math.exp(-(kayiyor ? 9 : 4) * dt));
         c = Math.cos(O.psi); sn = Math.sin(O.psi); O.v = ile * c - yan * sn; O.vx = ile * sn + yan * c; O.tepe = Math.max(O.tepe, O.v); O.ile = ile; O.yan = yan;
         // Yolda ilerle, yolun dönüşünü düş
@@ -2088,6 +2098,7 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
         yaz('sira', String(siraBul())); yaz('sure', sureYaz(sure)); yaz('hiz', String(Math.round(Math.hypot(O.v, O.vx) * 3.6))); const frenLazim = cizgiAcik && !alan && durum === 'yaris' && O.v > dizi(VCIZ, O.s + O.v * 0.45) + 1.5; el('hiz').style.color = frenLazim ? '#FF5A48' : ''; yaz('vites', frenLazim ? 'FREN!' : (ses.vites || 1) + '. vites'); frenCizgisi(); yaz('kalan', O.bitti ? 'Bitti' : Math.max(0, Math.round((BITIS - O.s) / 10) * 10) + ' m');
         el('turbo-dolu').style.transform = `scaleX(${(O.turbo / 100).toFixed(3)})`; el('turbo').classList.toggle('yanik', O.turboAcik); el('turbo').classList.toggle('hazir', O.turbo > 35); el('cizgiler').style.opacity = O.turboAcik ? 0.75 : Math.max(0, (O.v - 38) / 40);
         if (sozSayac > 0 && (sozSayac -= dt) <= 0) el('soz').classList.remove('acik'); if (sozBekle > 0) sozBekle -= dt; if (yaziT > 0 && (yaziT -= dt) <= 0) el('yazi').classList.remove('vur');
+        driftGor = O.dr && !O.dr.topla && Math.abs(O.kayAr) > OTO.YAZI ? 0.25 : Math.max(0, driftGor - dt); el('drift-yazi').classList.toggle('acik', driftGor > 0);
         if (++hazirKare % 6 === 0 && !alan) haritaCiz();
     }
     const enIyiAl = (m = mod) => { try { return parseFloat(localStorage.getItem('kadikoy_v7_' + m)) || 0; } catch (e) { return 0; } }, enIyiYaz = () => ACIK.map(n => enIyiAl(n) ? sureYaz(enIyiAl(n)) : 'yok').join('  ·  ');
@@ -2130,28 +2141,25 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
     function molaVer(a) { if (durum !== 'yaris' && durum !== 'say') return; mola = a; kontrolleriBirak(); if (a) ses.motorGuncelle(0, false); el('mola').classList.toggle('gizli', !a); }
     addEventListener('keydown', e => { if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (TUS[e.code]) tuslar[TUS[e.code]] = true; if (e.repeat) return; if (e.code === 'Enter' && durum === 'menu' && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { alan = false; yarisaBasla(); } if (e.code === 'Escape' || e.code === 'KeyP') molaVer(!mola); if (e.code === 'KeyR' && durum !== 'menu') yarisaBasla(); if (e.code === 'KeyL') cizgiAcik = !cizgiAcik; if (e.code === 'KeyH') { ses.baslat(); ses.kornaCal(); } });
     addEventListener('keyup', e => { if (TUS[e.code]) tuslar[TUS[e.code]] = false; });
-    // v11 TELEFON: sol başparmak ◄ ► (sol yarının neresine basılırsa; parmak kayınca yön değişir), sağ başparmak tek PEDAL:
-    // düz giderken fren, yön basılıyken drift başlatır (basılı kalsa da kayma yönle sürer). TURBO düğmesi sadece dolunca çıkar, bir dokunuş hepsini yakar.
-    let pedal = false, pedalYon = 0, pedalBas = 0, gazPed = false;
-    // v12: gaz 'oto' ya da 'el' (GAZ pedalı dış kenarda; DRIFT basılıyken gaz da verir), oklar 'sol' ya da 'sag' (öbür başparmağa geçer)
-    const telGaz = () => dokunmatikAktif && (TEL.gaz === 'oto' || gazPed || pedal && dokunmatikYon !== 0 && (!!O.dr || pedalBas > 0));
+    // TELEFON: bir başparmak ◄ ► (o yarının neresine basılırsa; parmak kayınca yön değişir), öbürü pedal. v13: pedal HEP fren, drift virajda oktan gelir (otoDrift).
+    // TURBO düğmesi sadece dolunca çıkar (TEL.turbo: sol, sag, iki), bir dokunuş hepsini yakar.
+    let pedal = false, gazPed = false, driftGor = 0;
+    // v12: gaz 'oto' ya da 'el' (GAZ pedalı dış kenarda), oklar 'sol' ya da 'sag' (öbür başparmağa geçer)
+    const telGaz = () => dokunmatikAktif && (TEL.gaz === 'oto' || gazPed);
     function telAyar(k, v) {
         TEL[k] = v; try { localStorage.setItem('kadikoy_tel_' + k, v); } catch (e) {}
-        document.body.classList.toggle('elgaz', TEL.gaz === 'el'); document.body.classList.toggle('ters', TEL.ok === 'sag');
+        document.body.classList.toggle('elgaz', TEL.gaz === 'el'); document.body.classList.toggle('ters', TEL.ok === 'sag'); el('b-turbo').hidden = TEL.turbo === TEL.ok; el('b-turbo2').hidden = TEL.turbo !== 'iki' && TEL.turbo !== TEL.ok;      // b-turbo pedal yanında, b-turbo2 okların üstünde
         document.querySelectorAll('[data-ayar]').forEach(b => { const [a, d] = b.dataset.ayar.split(':'), s = TEL[a] === d; b.classList.toggle('secili', s); b.setAttribute('aria-pressed', s); });
         const ok = TEL.ok === 'sol' ? 'Sol' : 'Sağ', ped = TEL.ok === 'sol' ? 'Sağ' : 'Sol';
-        el('tel-anlat').innerHTML = `<b>${ok} parmak</b>: sağ ve sol oklar. <b>${ped} parmak</b>: ${TEL.gaz === 'el' ? 'gaz ve fren' : 'fren (gaz otomatik)'}. Dönerken fren pedalı drift yapar. Turbo dolunca düğmesi çıkar, bir kere dokun.`;
+        el('tel-anlat').innerHTML = `<b>${ok} parmak</b>: sağ ve sol oklar. <b>${ped} parmak</b>: ${TEL.gaz === 'el' ? 'gaz ve fren' : 'fren (gaz otomatik)'}. Virajda oku basılı tut, araba kendi hafif drift yapar. Turbo dolunca düğmesi çıkar, bir kere dokun.`;
     }
     const solOrta = () => { const a = el('t-sol').getBoundingClientRect(), b = el('t-sag').getBoundingClientRect(); return (a.right + b.left) / 2; };
     const pedalOrta = () => { const a = el('b-gaz').getBoundingClientRect(), b = el('b-pedal').getBoundingClientRect(); return TEL.ok === 'sol' ? (a.left + b.right) / 2 : innerWidth - (a.right + b.left) / 2; };
     function telPedal(dt) {
         if (!dokunmatikAktif) return;
-        const y = Math.sign(dokunmatikYon); if (!pedal) pedalYon = 0;
-        else if (y && y !== pedalYon && O.v > DR.HIZ && !(O.dr && !O.dr.topla && O.dr.yon === y)) { pedalYon = y; pedalBas = 0.1; }      // yeni yön + pedal = yeni drift
-        pedalBas = Math.max(0, pedalBas - dt); dokunmatikEl = pedalBas > 0; dokunmatikFren = pedal && !dokunmatikEl && !(O.dr && y);
+        dokunmatikFren = pedal;
         if (dokunmatikTurbo && (O.turbo <= 0 || pedal)) dokunmatikTurbo = false;
-        el('b-turbo').classList.toggle('var', O.turbo > 99 || dokunmatikTurbo); el('b-turbo').classList.toggle('basili', dokunmatikTurbo);
-        const p = el('b-pedal'), ad = y || O.dr ? 'DRIFT' : 'FREN'; if (p.textContent !== ad) p.textContent = ad;
+        ['b-turbo', 'b-turbo2'].forEach(i => { el(i).classList.toggle('var', O.turbo > 99 || dokunmatikTurbo); el(i).classList.toggle('basili', dokunmatikTurbo); });
     }
     function parmaklar(e) {
         let yon = 0, ped = false, gz = false; const oyunda = durum !== 'menu' && !mola;
@@ -2161,9 +2169,9 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
     addEventListener('touchstart', e => { document.body.classList.add('dokunmatik'); dokunmatikAktif = true; parmaklar(e); }, { passive: true });
     ['touchmove', 'touchend', 'touchcancel'].forEach(o => addEventListener(o, parmaklar, { passive: true }));
     addEventListener('contextmenu', e => { if (dokunmatikAktif) e.preventDefault(); });
-    el('b-turbo').addEventListener('pointerdown', e => { e.preventDefault(); if (O.turbo > 99) dokunmatikTurbo = true; });
+    ['b-turbo', 'b-turbo2'].forEach(i => el(i).addEventListener('pointerdown', e => { e.preventDefault(); if (O.turbo > 99) dokunmatikTurbo = true; }));
     if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('dokunmatik');
-    ['gaz', 'ok'].forEach(k => { let v = null; try { v = localStorage.getItem('kadikoy_tel_' + k); } catch (e) {} telAyar(k, { gaz: ['oto', 'el'], ok: ['sol', 'sag'] }[k].includes(v) ? v : TEL[k]); });
+    ['gaz', 'ok', 'turbo'].forEach(k => { let v = null; try { v = localStorage.getItem('kadikoy_tel_' + k); } catch (e) {} telAyar(k, { gaz: ['oto', 'el'], ok: ['sol', 'sag'], turbo: ['sol', 'sag', 'iki'] }[k].includes(v) ? v : TEL[k]); });
     document.querySelectorAll('[data-ayar]').forEach(b => b.addEventListener('click', () => { telAyar(...b.dataset.ayar.split(':')); b.blur(); }));
     // Yarış hep yatay: tam ekran + yatay kilit (Android); olmazsa "Telefonu yan çevir" ekranı çıkar ve yarış bekler
     async function yatayYap() { if (!document.body.classList.contains('dokunmatik')) return; try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (x) {} }
@@ -2184,7 +2192,7 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
         golgeTex = golgeDokusuOlustur(); golgeMat = new THREE.MeshBasicMaterial({ map: golgeTex, transparent: true, depthWrite: false });
         kamerayiAyarla(); dunyaKur(); oyuncuArabasiOlustur(); carpismaKur(); yarisKur(); alanKur(); haritaKur(); surusSec(4); menuyeDon();
         document.body.classList.add('hazir'); sonZaman = performance.now(); requestAnimationFrame(dongu);
-        if (location.hash === '#dene') window.D = { TEL, telAyar, alanDizi, alanNokta, ABOY, tel: () => ({ yon: dokunmatikYon, pedal, gazPed, gaz: telGaz(), fren: dokunmatikFren }), O, S, tuslar, adim, ciz, dizi, CIZGI, DR, get VIR() { return VIR; }, egri, get SUR() { return [0, SD, SV, SUR, SD][mod]; }, surus: surusSec, ALAN, alanda: a => { alan = a; }, donusHizi, kayitAl: () => kayit, dok: (y, p) => { dokunmatikAktif = true; dokunmatikYon = y; pedal = !!p; }, renderer, camera, scene, nokta, yarisaBasla, AYAR, Y, hizProfili, YUM, kisi: k => arabaSec(k), al: () => ({ durum, sure, rakipler, trafikler, sira: siraBul() }), git: (s, x = 0, v = 0) => { O.s = s; O.x = x; O.v = v; O.dr = null; O.vx = O.psi = O.r = O.ax = O.ay = O.driftYon = O.drift = 0; kamX = x * 0.86; kamH = null; }, sonuc: sonucGoster, dur: d => { mola = d; }, oy: d => { ortalikSure = d; } };
+        if (location.hash === '#dene') window.D = { TEL, OTO, telAyar, alanDizi, alanNokta, ABOY, tel: () => ({ yon: dokunmatikYon, pedal, gazPed, gaz: telGaz(), fren: dokunmatikFren }), O, S, tuslar, adim, ciz, dizi, CIZGI, DR, get VIR() { return VIR; }, egri, get SUR() { return [0, SD, SV, SUR, SD][mod]; }, surus: surusSec, ALAN, alanda: a => { alan = a; }, donusHizi, kayitAl: () => kayit, dok: (y, p) => { dokunmatikAktif = true; dokunmatikYon = y; pedal = !!p; }, renderer, camera, scene, nokta, yarisaBasla, AYAR, Y, hizProfili, YUM, kisi: k => arabaSec(k), al: () => ({ durum, sure, rakipler, trafikler, sira: siraBul() }), git: (s, x = 0, v = 0) => { O.s = s; O.x = x; O.v = v; O.dr = null; O.vx = O.psi = O.r = O.ax = O.ay = O.driftYon = O.drift = 0; kamX = x * 0.86; kamH = null; }, sonuc: sonucGoster, dur: d => { mola = d; }, oy: d => { ortalikSure = d; } };
     });
 })();
 </script>
