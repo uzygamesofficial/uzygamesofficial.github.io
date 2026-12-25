@@ -187,10 +187,6 @@ const CEVRE=(()=>{
   onDuvar(g,W,Z,H,pen,(x,w,h,Y,P)=>{x.fillStyle='#a8ac88';x.fillRect(0,0,w,h);leke(x,w,h,60,.1);benek(x,w,h,52000,.07);x.fillStyle='rgba(222,224,190,.35)';x.fillRect(2.6*P,Y(Z+3*K+.6),.9*P,.34*P);x.fillStyle='rgba(70,60,45,.5)';for(let i=0;i<40;i++){x.beginPath();x.ellipse(R()*w,R()*h,ar(1,4),ar(1,6),0,0,7);x.fill()}},'#979c7a');
   kutu(g,W+.25,.12,.95,W/2+.1,H+.06,.3,renk('#9a9f7e'));const ol=renk('#dcdcd3',{roughness:.5});kutu(g,W+.3,.16,.16,W/2+.1,H+.18,.82,ol);for(let i=0;i<13;i++)kutu(g,.04,.2,.19,.1+i*.8,H+.18,.82,renk('#b9b9b0'));
   const ca=kutu(g,W+.2,.08,5,W/2+.1,H+.85,-1.6,renk('#8d5a45',{roughness:.9}));ca.rotation.x=.28;
-  // Türk bayrağı (1. kat sol pencere, camın arkasında dikey asılı; uçkurluk üstte, resmî oranlar)
-  yuz(g,.667,1,1.72,Z+.72+.53,-.115,mal('bayrak',()=>std({roughness:.35,map:dk(tuval(256,384,(x,w,h)=>{x.translate(w,0);x.rotate(Math.PI/2);x.fillStyle='#E30A17';x.fillRect(0,0,h,w);
-   const d=(X,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(X*w,w/2,r*w,0,7);x.fill()};d(.5,.25,'#fff');d(.5625,.2,'#E30A17');
-   x.fillStyle='#fff';x.beginPath();for(let i=0;i<5;i++){const u=Math.PI+i*4*Math.PI/5;x.lineTo((.8208+.125*Math.cos(u))*w,w/2+.125*w*Math.sin(u))}x.fill()}))})));
   boru2(g,.2,Z+.2,H,'#a2a884');const B=renk('#9aa07c');boru(g,[[9.05,H,.3],[9.1,H-.5,.1],[9.15,Z+1.4,.09],[9.17,Z+.55,.09],[9.5,Z+.42,.09]],.05,B);
   kutu(g,.24,.22,.24,8.95,Z+2*K+.35,.12,renk('#d8d4c6'));boru(g,[[.05,Z+3,.05],[.12,Z+1.6,.06],[.4,Z+.5,.05],[.3,Z+.1,.05]],.014,M.kablos);
   // Sol: siyah tabelalı büfe
