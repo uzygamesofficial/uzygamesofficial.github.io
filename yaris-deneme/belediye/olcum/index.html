@@ -91,7 +91,7 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
  <p>Serbest sürüş: virajlı geniş pist, başka araç yok.</p>
  <button id="ekle-btn" class="gizli">Oyunu ana ekrana ekle</button><p class="osm">Harita: © OpenStreetMap katkıcıları</p><button id="ayar-kapat">Tamam</button></div></div></div>
 <div id="mola" class="kart gizli"><div><h2>Duraklatıldı</h2><button id="devam" class="ana">Devam et</button><div class="ikili"><button id="bastan" class="ikinci">Baştan başla</button><button id="mola-menu" class="ikinci">Ana ekrana dön</button></div><div class="telde"><div class="ayar"><span>Gaz</span><button data-ayar="gaz:oto">Otomatik</button><button data-ayar="gaz:el">Pedalla</button><span>Oklar</span><button data-ayar="ok:sol">Solda</button><button data-ayar="ok:sag">Sağda</button></div><div class="ayar"><span>Turbo</span><button data-ayar="turbo:sol">Solda</button><button data-ayar="turbo:sag">Sağda</button><button data-ayar="turbo:iki">İki yanda</button></div></div><button id="kayit-btn2" class="ikinci">Sürüş kaydını indir</button></div></div>
-<div id="tur-karart"></div><div id="surum">Sürüm: 27 Ara 01:26</div><div id="sonuc" class="kart gizli"><div><h2 id="sonuc-baslik"></h2><ol id="sonuc-liste"></ol><p id="sonuc-not"></p><button id="tekrar" class="ana">Tekrar yarış</button><button id="menuye" class="ikinci">Ana ekrana dön</button><button id="kayit-btn" class="ikinci">Sürüş kaydını indir</button></div></div>
+<div id="tur-karart"></div><div id="surum">Sürüm: 27 Ara 01:50</div><div id="sonuc" class="kart gizli"><div><h2 id="sonuc-baslik"></h2><ol id="sonuc-liste"></ol><p id="sonuc-not"></p><button id="tekrar" class="ana">Tekrar yarış</button><button id="menuye" class="ikinci">Ana ekrana dön</button><button id="kayit-btn" class="ikinci">Sürüş kaydını indir</button></div></div>
 <div id="cevir"><i></i>Telefonu yan çevir<button id="cevir-btn" class="ana">Tam ekran aç</button></div>
 <div id="yukle">Kadıköy kuruluyor…</div>
 <script>
@@ -2120,7 +2120,7 @@ const CEVRE=(()=>{
     // Kaldırım üstü y = 0; yol kenarı z = 18,4; sokak -x yönünde akar.
     // =========================================================================
     function solTaraf() {
-        const { kutu, std, tuval, dk, birles, ciplakAgac, dal, R, ar, leke, benek } = CEVRE, gr = {}, G = d => gr[d] || (gr[d] = Object.assign(new THREE.Group(), { userData: { d: 'sol' + d } })), bol = x => x > 6 ? 0 : x > -34 ? 1 : 2;
+        const { kutu, std, tuval, dk, birles, ciplakAgac, dal, R, ar, leke, benek } = CEVRE, gr = {}, G = d => gr[d] || (gr[d] = Object.assign(new THREE.Group(), { userData: { d: 'sol' + d } })), bol = x => x < -86 ? 'avm' : x > 6 ? 0 : x > -34 ? 1 : 2;
         const M = {}, m = (c, r = 0.9, e = 2.4) => M[c + r] || (M[c + r] = std({ color: c, roughness: r, envMapIntensity: e }));
         const tek = (t, a, b) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(a, b); return t; };
         const duz = (g, w, d, x, y, z, a) => { const o = kutu(g, w, 0.02, d, x, y, z, a); o.castShadow = false; return o; };
@@ -2216,6 +2216,50 @@ const CEVRE=(()=>{
         kutu(g3, 13, .9, 7, 2.5, 5.2, 42.5, beton); [-3.2, 8.2].forEach(x => [39.6, 45].forEach(z => { const K = [[0, 0], [.12, 2.2], [.5, 3.6], [1.3, 4.8]]; for (let i = 0; i < 3; i++) { const s = x < 2 ? 1 : -1; dal(g3, [x + K[i][0] * s, K[i][1], z], [x + K[i + 1][0] * s, K[i + 1][1], z], .34, .34, beton, 6); } }));
         cok(G(3), [[20, 42], [-14, 42], [-13, 48], [2, 47], [14, 48], [22, 60]], .03, tas); cok(G(3), [[-16, 34], [-30, 50], [-44, 56], [-76, 57], [-74, 108], [-15, 107], [-14, 60], [-14, 42]], .025, cimM);
         [[24, 56, 9], [-22, 56, 9], [-30, 60, 8]].forEach(a => cam(...a));
+        // --- AVM (bakilacak/26-30; köşe haritada -106,33): köşe bina + yol boyunca alçak bloklar. Marka ve yazı YOK.
+        {
+            const g = G('avm'), o = new THREE.Group(), ACI = .214, KX = -106, KZ = 33; o.position.set(KX, 0, KZ); o.rotation.y = ACI;
+            const W = (x, z) => [KX + x * Math.cos(ACI) + z * Math.sin(ACI), KZ - x * Math.sin(ACI) + z * Math.cos(ACI)];      // yerel → dünya (+x ayrılan yola, -z düz yola bakar)
+            const siyah = m('#232427', .6, 1.7), duvarM = m('#303134', .8, 1.6), ahsap = m('#80684c', .85, 2.2), turuncu = m('#b5582f', .9, 1.6), govM = m('#5e5246', 1);
+            const camDoku = ust => std({ roughness: .22, envMapIntensity: 1.3, side: THREE.DoubleSide, map: tek(dk(tuval(1024, 256, (x, w, h) => {
+                const q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, ust ? '#2a2521' : '#1c2422'); q.addColorStop(1, ust ? '#4a4038' : '#33403a'); x.fillStyle = q; x.fillRect(0, 0, w, h);
+                if (ust) { for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(255,214,150,.75)'; x.fillRect(R() * w, 26 + (i % 3) * 16, 7, 4); } for (let i = 0; i < 20; i++) { const X = i * 52 + ar(0, 18), Y = 176 + (i % 3) * 14; x.fillStyle = ['#8d6a48', '#a9825a', '#b0562f'][i % 3]; x.fillRect(X, Y, 34, 6); x.fillRect(X + 15, Y, 4, 32); x.fillStyle = 'rgba(25,24,26,.85)'; x.fillRect(X - 9, Y - 12, 8, 34); x.fillRect(X + 36, Y - 12, 8, 34); } }
+                else { for (let i = 0; i < 16; i++) { x.fillStyle = `rgba(${i % 2 ? '255,220,165' : '190,205,195'},${ar(.08, .3)})`; x.fillRect(R() * w, ar(60, 170), ar(14, 70), ar(10, 60)); } }
+                for (let i = 0; i < 5; i++) { x.fillStyle = 'rgba(205,222,232,.10)'; x.beginPath(); const X = R() * w; x.moveTo(X, 0); x.lineTo(X + 90, 0); x.lineTo(X + 10, h); x.lineTo(X - 80, h); x.fill(); }
+                x.fillStyle = '#17181a'; for (let i = 0; i < 9; i++) x.fillRect(i * 128 - 3, 0, 6, h);
+            })), 1, 1) });
+            const camA = camDoku(false), camU = camDoku(true);
+            const metal = std({ color: '#ffffff', roughness: .55, envMapIntensity: 1.1, side: THREE.DoubleSide, map: tek(dk(tuval(256, 256, (x, w, h) => { x.fillStyle = '#8f9292'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { x.fillStyle = '#6d7071'; x.fillRect(i * 32, 0, 3, h); x.fillStyle = '#adb0b0'; x.fillRect(i * 32 + 3, 0, 3, h); } leke(x, w, h, 10, .12); })), 1, 1) });
+            // Düz cam yüzey: a → b (yerel), normali dışarı
+            const camYuz = (G0, x, y, z, w, h, d, mt) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mt); q.position.set(x, y, z); q.rotation.y = d; const uv = q.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / 14); q.receiveShadow = true; G0.add(q); };
+            // Kırma çatı: dört yüz, oluklar eğim yönünde
+            const cati = (G0, x0, x1, z0, z1, y, t, tx, tz) => { const T = [tx, y + t, tz], K = [[x0, z0], [x0, z1], [x1, z1], [x1, z0]], P = [], U = []; K.forEach((a, i) => { const b = K[(i + 1) % 4], dik = a[0] === b[0] ? 1 : 0; [[a[0], y, a[1]], [b[0], y, b[1]], T].forEach(q => { P.push(...q); U.push(q[dik ? 2 : 0] / 4, q[dik ? 0 : 2] / 4); }); }); const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); b.computeVertexNormals(); const q = new THREE.Mesh(b, metal); q.castShadow = q.receiveShadow = true; G0.add(q); };
+            // Köşe bina: x 0 .. -27, z 0 .. 25; zemin 0-4, bant 4-4,7, üst kat 4,7-8,7, saçak 8,7-9,3
+            const A = -27, B = 25;
+            kutu(o, 24, 8.7, 22, -14.2, 4.35, 13.2, siyah);      // iç gövde (camların arkası)
+            camYuz(o, -.9, 2.1, B / 2, B - 1, 3.9, Math.PI / 2, camA); camYuz(o, -.5, 6.7, B / 2, B - .6, 4, Math.PI / 2, camU);
+            camYuz(o, -4.2, 2.1, .9, 7.4, 3.9, Math.PI, camA); camYuz(o, -4.2, 6.7, .5, 7.8, 4, Math.PI, camU);
+            kutu(o, 11, 8.7, .5, -13.6, 4.35, .7, duvarM); kutu(o, 3.4, 3, .3, -14.5, 1.5, .4, siyah);      // düz yola bakan kapalı koyu duvar + giriş boşluğu
+            kutu(o, 8, 8.7, .5, -23, 4.35, 2.6, duvarM); camYuz(o, -23, 5.6, 2.3, 7, 5.4, Math.PI, camA);      // geri çekilen kanat
+            [[4.35, .7], [9, .6]].forEach(([y, h], i) => { const t = i ? 1.5 : .5; kutu(o, .4, h, B + 2 * t, t, y, B / 2, ahsap); kutu(o, 9 + t, h, .4, (t - 9) / 2, y, -t, ahsap); if (i) kutu(o, 19, h, .4, -18, y, -t, ahsap); });
+            kutu(o, 9.5, .3, 1.2, -4.2, 4.35, .1, ahsap); kutu(o, 1.2, .3, B, 0, 4.35, B / 2, ahsap); kutu(o, 30, .25, 28, -13.5, 8.95, 12.5, siyah);
+            for (let i = 0; i < 6; i++) kutu(o, .28, 8.7, .28, .05, 4.35, .1 + i * (B - .2) / 5, siyah); [-4.2, -8.4].forEach(x => kutu(o, .28, 8.7, .28, x, 4.35, -.05, siyah));
+            [5.3, 5.75].forEach(y => { kutu(o, .06, .06, B, .1, y, B / 2, siyah); kutu(o, 8.4, .06, .06, -4.2, y, -.1, siyah); });
+            cati(o, 1.7, A - 1.7, -1.7, B + 1.7, 9.3, 2.3, -10, 13);
+            // Yol boyunca alçak bloklar: koyu, camlı, düz metal çatı; aralarında turuncu şemsiyeli teras
+            [[34, 16], [57, 22], [84, 22]].forEach(([z, d], i) => { kutu(o, 18, 5, d, -13, 2.5, z + d / 2, siyah); camYuz(o, -3.95, 2.4, z + d / 2, d - .6, 4.4, Math.PI / 2, camA); kutu(o, 21, .5, d + 2.5, -12.5, 5.3, z + d / 2, ahsap); kutu(o, 20.8, .16, d + 2.3, -12.5, 5.62, z + d / 2, m('#85898a', .6, 1.4)); for (let k = 0; k <= 4; k++) kutu(o, .22, 5, .22, -3.4, 2.5, z + k * d / 4, siyah); });
+            [[-3, 29.5], [-8, 30.5], [-13, 29.5], [-3, 53.5], [-8, 54], [.5, 62], [.5, 68], [.5, 75]].forEach(([x, z]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(2.5, .8, 4), turuncu); c.position.set(x, 3.1, z); c.rotation.y = .785; c.castShadow = true; o.add(c); kutu(o, .08, 2.8, .08, x, 1.4, z, siyah); kutu(o, 1.4, .08, .9, x, .75, z, ahsap); });
+            g.add(o);
+            // Kaldırım, çalı kuşağı, ağaç, lamba, bariyer
+            cok(g, [[-84.4, 27], [-88, 21], [-95, 18.7], [-168, 18.7], [-168, 60], W(-27, 25), W(2, 110), [-84.4, 118]], .02, tas);
+            const ton = [TON.yesil, TON.sari, TON.yesil, TON.koyu, TON.acik === undefined ? TON.yesil : TON.guz], cali = (x, z, r, i) => { const [a, b] = W(x, z); top('avm', a, r * .6, b, r, r * .85, r, ton[i % 5], '#4a5f2c', 17, .95); };
+            for (let i = 0; i < 20; i++) cali(2.6 + (i % 3) * 1.1, .4 + i * 1.3, 1.15 + (i * 7 % 5) * .14, i); for (let i = 0; i < 6; i++) cali(1 - i * 1.5, -2.8 - (i % 2) * .5, .95 + (i % 3) * .15, i + 2); for (let i = 0; i < 5; i++) cali(-18.5 - i * 1.6, -2.4, 1.05, i + 1);
+            const yapA = (x, z, boy, en, t) => { dal(g, [x, 0, z], [x + .1, boy * .4, z], .24, .18, govM, 6); top('avm', x, boy * .66, z, en, boy * .33, en, t, '#4b4a26', 9, 1.25); top('avm', x + en * .5, boy * .52, z - en * .4, en * .6, boy * .2, en * .6, t, '#4b4a26', 9, 1.2); };
+            yapA(-127, 27.5, 10.5, 3.6, TON.guz); yapA(-137, 29, 11, 3.8, TON.sari); yapA(-150, 28.5, 10, 3.6, TON.guz); { const [a, b] = W(-6, 32); yapA(a, b, 9, 3, TON.yesil); }
+            [[-96.5, 29.5], [-90, 40], [-88.5, 53], [-108, 24], [-122, 22]].forEach(([x, z]) => { kutu(g, .1, 3.4, .1, x, 1.7, z, demir); const k = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), bey); k.position.set(x, 3.55, z); g.add(k); });
+            for (let i = 0; i < 9; i++) { const f = i / 8 * 1.45; const x = -95.5 + Math.sin(f) * 0 + (1 - Math.cos(f)) * -1 + 11 * Math.sin(f), z = 19.6 + 11 * (1 - Math.cos(f)); const k = kutu(g, 1.05, .5, .32, x, .27, z, i % 2 ? bey : m('#b8352c', .6)); k.rotation.y = -f; }
+        }
+
         kartKur(); return Object.entries(gr).map(([d, g]) => { const o = birles(g); o.userData.d = 'sol' + d; return o; });
     }
     // =========================================================================
@@ -2247,7 +2291,8 @@ const CEVRE=(()=>{
     function sadeles(gruplar) {
         const K = new Map(), duz = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3(), cik = [];
         gruplar.forEach(g => { g.updateMatrixWorld(true); const dilim = g.userData.d || Math.floor((g.position.x + 200) / 45); g.traverse(o => { if (!o.isMesh) return; let M = o.material, r = null;
-            if (M.type === 'MeshStandardMaterial' && !M.map && !M.bumpMap && !M.normalMap && !M.alphaMap && !M.transparent && !M.vertexColors && M.emissive.getHex() === 0) { const a = [Math.round(M.roughness * 5) / 5, M.metalness, M.side, M.envMapIntensity].join(); if (!duz.has(a)) { const q = M.clone(); q.color.set(0xffffff); q.vertexColors = true; q.roughness = Math.round(M.roughness * 5) / 5; duz.set(a, q); } r = M.color; M = duz.get(a); }
+            if (M.type === 'MeshStandardMaterial' && !M.map && !M.bumpMap && !M.normalMap && !M.alphaMap && !M.transparent && !M.vertexColors && M.emissive.getHex() === 0) { const ei = M.envMapIntensity, eo = ei > 1 && ei < 2 ? 1.5 : ei > 2 && ei < 3 ? 2.4 : ei, a = [Math.round(M.roughness * 5) / 5, M.metalness, M.side, eo].join(); if (!duz.has(a)) { const q = M.clone(); q.color.set(0xffffff); q.vertexColors = true; q.roughness = Math.round(M.roughness * 5) / 5; q.envMapIntensity = eo; duz.set(a, q); } r = M.color; M = duz.get(a); }
+            else if (M.type === 'MeshBasicMaterial' && !M.map && !M.alphaMap && !M.transparent && !M.vertexColors && !M.polygonOffset) { const a = ['b', M.side, M.fog, M.toneMapped, M.depthWrite].join(); if (!duz.has(a)) { const q = M.clone(); q.color.set(0xffffff); q.vertexColors = true; duz.set(a, q); } r = M.color; M = duz.get(a); }
             const k = dilim + M.uuid + o.castShadow; if (!K.has(k)) K.set(k, { M, c: o.castShadow, p: [], n: [], u: [], r: [] }); const q = K.get(k), A = o.geometry.attributes; nm.getNormalMatrix(o.matrixWorld);
             for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(o.matrixWorld); q.p.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); q.n.push(v.x, v.y, v.z); q.u.push(A.uv.getX(i), A.uv.getY(i)); if (r) q.r.push(r.r, r.g, r.b); } }); });
         K.forEach(q => { const b = new THREE.BufferGeometry(), f = (ad, a, n) => b.setAttribute(ad, new THREE.Float32BufferAttribute(a, n)); f('position', q.p, 3); f('normal', q.n, 3); f('uv', q.u, 2); if (q.r.length) f('color', q.r, 3); const o = new THREE.Mesh(b, q.M); o.castShadow = q.c; o.receiveShadow = true; cik.push(o); }); return cik;
@@ -2273,15 +2318,15 @@ const CEVRE=(()=>{
         [[50, YA], [YB, -240]].forEach(([a, b]) => { kt(a - b, 0.3, 0.22, (a + b) / 2, -0.145, 18.4, m('#6f7072')); });
         kt(110, 0.3, 90, -5, -0.15, 63.5, beton); kt(YB + 240, 0.3, 90, (YB - 240) / 2, -0.15, 63.5, beton);      // 50 .. -60
         sadeles(solTaraf()).forEach(o => scene.add(o));
-        for (let x = -88, i = 0; x > -168; x -= 3, i++) { kt(2.96, 2.5, 0.08, x - 1.5, 1.25, 26, i % 4 === 2 ? morA : mor); } for (let z = 26, i = 0; z < 80; z += 3, i++) kt(0.08, 2.5, 2.96, -88, 1.25, z + 1.5, i % 4 === 2 ? morA : mor);
+        /* şantiye perdesinin yerinde AVM: avm.js */
         // Ayrılan yol + çevre yolları (harita)
-        const yolG = new THREE.BufferGeometry(), YP = []; CV.yol.forEach(y => { const u = y.p[y.p.length - 1]; if ((y.p[0][0] === u[0] && y.p[0][1] === u[1]) || y.p.some(q => Math.hypot(q[0] + 14, q[1] - 30) < 2)) return; /* meydan alanı ve belediye iç yolu: sol_taraf.js */ for (let i = 0; i < y.p.length - 1; i++) { const [a, b] = y.p[i], [c, d] = y.p[i + 1], l = Math.hypot(c - a, d - b); if (l < 0.1 || (Math.max(b, d) < 19 && Math.max(a, c) > -190 && Math.min(a, c) < 60)) continue; const nx = -(d - b) / l * y.w / 2, nz = (c - a) / l * y.w / 2, h = 0.025; YP.push(a - nx, h, b - nz, a + nx, h, b + nz, c + nx, h, d + nz, a - nx, h, b - nz, c + nx, h, d + nz, c - nx, h, d - nz); } });
+        const yolG = new THREE.BufferGeometry(), YP = []; CV.yol.forEach(y => { const u = y.p[y.p.length - 1]; if ((y.p[0][0] === u[0] && y.p[0][1] === u[1]) || y.p.some(q => Math.hypot(q[0] + 14, q[1] - 30) < 2)) return; /* meydan alanı ve belediye iç yolu: sol_taraf.js */ for (let i = 0; i < y.p.length - 1; i++) { const [a, b] = y.p[i], [c, d] = y.p[i + 1], l = Math.hypot(c - a, d - b); if (l < 0.1 || (Math.max(b, d) < 19 && Math.max(a, c) > -190 && Math.min(a, c) < 60)) continue; const nx = -(d - b) / l * y.w / 2, nz = (c - a) / l * y.w / 2, h = 0.025; YP.push(a - nx, h, b - nz, a + nx, h, b + nz, c + nx, h, d + nz, a - nx, h, b - nz, c + nx, h, d + nz, c - nx, h, d - nz); if (i < y.p.length - 2) for (let k = 0; k < 14; k++) { const e = k / 14 * 6.2832, f = (k + 1) / 14 * 6.2832, r = y.w / 2; YP.push(c, h, d, c + Math.cos(f) * r, h, d + Math.sin(f) * r, c + Math.cos(e) * r, h, d + Math.sin(e) * r); } } });
         yolG.setAttribute('position', new THREE.Float32BufferAttribute(YP, 3)); yolG.setAttribute('normal', new THREE.Float32BufferAttribute(YP.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); const yolM = new THREE.Mesh(yolG, m('#5d5e60', { roughness: 0.93, side: THREE.DoubleSide })); yolM.receiveShadow = true; scene.add(yolM);
         duz(YA - YB, 60, (YA + YB) / 2, -0.14, 48.2, asf);
         // Çevredeki binalar: gerçek yerlerinde sade kütleler (cam sıraları tek resim)
         const cz = (duvar, cam) => dk(tuval(128, 128, (x, w, h) => { x.fillStyle = duvar; x.fillRect(0, 0, w, h); x.fillStyle = cam; x.fillRect(22, 34, 84, 62); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(62, 34, 4, 62); }));
         const mal = [['#b9ad9a', '#454d54'], ['#a89f94', '#4a5055'], ['#c3bcae', '#50585e'], ['#8f9396', '#39444d']].map(a => { const t = cz(...a); t.wrapS = t.wrapT = THREE.RepeatWrapping; return std({ map: t, side: THREE.DoubleSide, envMapIntensity: 1.6 }); }), cati = m('#8d8578', { side: THREE.DoubleSide });
-        CV.bina.forEach((b, no) => { if (b.b || (b.kat === 2 && b.p.length === 16)) return; /* belediye: sol_taraf.js */ const kat = b.b ? 5 : b.kat || 4 + no % 2, H = kat * 3, P = [], U = [], N = [], p = b.p, n = p.length; for (let i = 0; i < n; i++) { const [a, c] = p[i], [d, e] = p[(i + 1) % n], l = Math.hypot(d - a, e - c), u = Math.max(1, Math.round(l / 3)), nx = (e - c) / l, nz = -(d - a) / l; [[a, 0, c, 0, 0], [d, 0, e, u, 0], [d, H, e, u, kat], [a, 0, c, 0, 0], [d, H, e, u, kat], [a, H, c, 0, kat]].forEach(v => { P.push(v[0], v[1], v[2]); U.push(v[3], v[4]); N.push(nx, 0, nz); }); }
+        CV.bina.forEach((b, no) => { if (b.b || (b.kat === 2 && b.p.length === 16)) return; /* belediye: sol_taraf.js */ if (Math.hypot(b.p[0][0] + 106, b.p[0][1] - 33) < 2) return; /* AVM: avm.js */ const kat = b.b ? 5 : b.kat || 4 + no % 2, H = kat * 3, P = [], U = [], N = [], p = b.p, n = p.length; for (let i = 0; i < n; i++) { const [a, c] = p[i], [d, e] = p[(i + 1) % n], l = Math.hypot(d - a, e - c), u = Math.max(1, Math.round(l / 3)), nx = (e - c) / l, nz = -(d - a) / l; [[a, 0, c, 0, 0], [d, 0, e, u, 0], [d, H, e, u, kat], [a, 0, c, 0, 0], [d, H, e, u, kat], [a, H, c, 0, kat]].forEach(v => { P.push(v[0], v[1], v[2]); U.push(v[3], v[4]); N.push(nx, 0, nz); }); }
             const ge = (P, N, U, a) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); hep.add(new THREE.Mesh(q, a)); };
             const alan2 = p.reduce((t, a, i) => t + a[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * a[1], 0); if (alan2 < 0) for (let i = 0; i < N.length; i++) N[i] = -N[i];
             ge(P, N, U, b.b ? mal[3] : mal[no % 3]); const c = []; THREE.ShapeUtils.triangulateShape(p.map(a => new THREE.Vector2(a[0], a[1])), []).forEach(t => t.forEach(i => c.push(p[i][0], H, p[i][1]))); ge(c, c.map((_, i) => i % 3 === 1 ? 1 : 0), c.map(() => 0).slice(0, c.length / 3 * 2), cati); });
@@ -2289,7 +2334,7 @@ const CEVRE=(()=>{
         [-228.4, -240.7].forEach(x => { kt(8.5, 1.2, 90, x, 7, 30, beton); [-4.2, 4.2].forEach(q => kt(0.2, 0.9, 90, x + q, 8, 30, kald)); [-6, 23, 44].forEach(z => kt(1.2, 6.5, 1.2, x, 3.2, z, beton)); });
         scene.add(birles(hep));
         // Ağaçlar: park ve meydan
-        const ag = new THREE.Group(); ciplakAgac(ag, 0, 0, 0, 8.5); const at = birles(ag).children, yr = []; [[-97, 33], [-118, 30], [-140, 34]].forEach((a, i) => yr.push([...a, i + 9]));
+        const ag = new THREE.Group(); ciplakAgac(ag, 0, 0, 0, 8.5); const at = birles(ag).children, yr = []; [[-160, 27], [-112, 25.5]].forEach((a, i) => yr.push([...a, i + 9]));
         at.forEach(o => { const im = new THREE.InstancedMesh(o.geometry, o.material, yr.length), q = new THREE.Object3D(); yr.forEach(([x, z, i], j) => { q.position.set(x, 0, z); q.rotation.y = i * 1.9; q.scale.setScalar(0.8 + (i * 3 % 5) * 0.1); q.updateMatrix(); im.setMatrixAt(j, q.matrix); }); im.castShadow = true; im.frustumCulled = false; scene.add(im); });
         // Park etmiş araçlar (sağ şerit; yaya geçidi ve yan sokak ağzı boş)
         const PV = [], PC = [], rs = (t => () => (t = (t * 16807) % 2147483647) / 2147483647)(77), tur = ['sedan', 'kucuk', 'suv', 'sedan'];
