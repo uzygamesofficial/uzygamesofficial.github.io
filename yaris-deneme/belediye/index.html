@@ -91,7 +91,7 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
  <p>Serbest sürüş: virajlı geniş pist, başka araç yok.</p>
  <button id="ekle-btn" class="gizli">Oyunu ana ekrana ekle</button><p class="osm">Harita: © OpenStreetMap katkıcıları</p><button id="ayar-kapat">Tamam</button></div></div></div>
 <div id="mola" class="kart gizli"><div><h2>Duraklatıldı</h2><button id="devam" class="ana">Devam et</button><div class="ikili"><button id="bastan" class="ikinci">Baştan başla</button><button id="mola-menu" class="ikinci">Ana ekrana dön</button></div><div class="telde"><div class="ayar"><span>Gaz</span><button data-ayar="gaz:oto">Otomatik</button><button data-ayar="gaz:el">Pedalla</button><span>Oklar</span><button data-ayar="ok:sol">Solda</button><button data-ayar="ok:sag">Sağda</button></div><div class="ayar"><span>Turbo</span><button data-ayar="turbo:sol">Solda</button><button data-ayar="turbo:sag">Sağda</button><button data-ayar="turbo:iki">İki yanda</button></div></div><button id="kayit-btn2" class="ikinci">Sürüş kaydını indir</button></div></div>
-<div id="tur-karart"></div><div id="surum">Sürüm: 27 Ara 01:50</div><div id="sonuc" class="kart gizli"><div><h2 id="sonuc-baslik"></h2><ol id="sonuc-liste"></ol><p id="sonuc-not"></p><button id="tekrar" class="ana">Tekrar yarış</button><button id="menuye" class="ikinci">Ana ekrana dön</button><button id="kayit-btn" class="ikinci">Sürüş kaydını indir</button></div></div>
+<div id="tur-karart"></div><div id="surum">Sürüm: 27 Ara 02:04</div><div id="sonuc" class="kart gizli"><div><h2 id="sonuc-baslik"></h2><ol id="sonuc-liste"></ol><p id="sonuc-not"></p><button id="tekrar" class="ana">Tekrar yarış</button><button id="menuye" class="ikinci">Ana ekrana dön</button><button id="kayit-btn" class="ikinci">Sürüş kaydını indir</button></div></div>
 <div id="cevir"><i></i>Telefonu yan çevir<button id="cevir-btn" class="ana">Tam ekran aç</button></div>
 <div id="yukle">Kadıköy kuruluyor…</div>
 <script>
@@ -2286,6 +2286,12 @@ const CEVRE=(()=>{
     function nokta(s) { if (!alan) return yolNokta(s); const d = s - ALAN.s0; return { x: ALAN.x + Math.sin(ALAN.h) * d, y: 0, z: ALAN.z - Math.cos(ALAN.h) * d, h: ALAN.h, e: 0 }; }
     const egri = s => !alan ? yolEgri(s) : ALAN.rota ? alanEgri(ALAN.rs + s - ALAN.s0) : 0;
 
+    // Ucuz ışık (27 Ara): gökyüzünden gelen ışık resimden okunmaz, yüzeyin yönüne göre formülle bulunur (gok() resminden ölçüldü, sapma < %1; gök değişirse yeniden ölç). Parlak yüzeyler gerçek yansımayı korur. Gölge 16 yerine 4 okuma.
+    { const C = THREE.ShaderChunk, d = (ad, a, b) => { if (!C[ad].includes(a)) throw new Error('gölgelendirici değişmiş: ' + ad); C[ad] = C[ad].replace(a, b); }, E = 'envmap_physical_pars_fragment';
+        d(E, 'vec4 envMapColor = textureCubeUV( envMap, worldNormal, 1.0 );', 'float gy = worldNormal.y; vec4 envMapColor = vec4( vec3( .3378, .3887, .4170 ) + gy * ( vec3( .1976, .2695, .3808 ) + gy * ( vec3( -.0424, -.0203, .0305 ) + gy * ( vec3( -.1098, -.1190, -.1272 ) + gy * vec3( -.0180, -.0200, -.0278 ) ) ) ), 1.0 );');
+        d(E, 'vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );', 'vec4 envMapColor; if ( roughness > 0.7 ) { float gy = reflectVec.y; envMapColor = vec4( vec3( .3397, .3896, .4157 ) + gy * ( vec3( .2224, .2988, .4168 ) + gy * ( vec3( -.0438, -.0174, .0417 ) + gy * ( vec3( -.1418, -.1539, -.1654 ) + gy * vec3( -.0259, -.0295, -.0388 ) ) ) ), 1.0 ); } else envMapColor = textureCubeUV( envMap, reflectVec, roughness );');
+        const G = 'shadowmap_pars_fragment', t = C[G], i = t.indexOf('shadow = (', t.indexOf('SHADOWMAP_TYPE_PCF_SOFT )')), son = '( 1.0 / 9.0 );', j = t.indexOf(son, i); if (i < 0 || j < 0) throw new Error('gölge kodu değişmiş');
+        C[G] = t.slice(0, i) + 'shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( dx, 0.0 ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0.0, dy ), shadowCoord.z ), texture2DCompare( shadowMap, uv + texelSize, shadowCoord.z ), f.x ), f.y );' + t.slice(j + son.length); }
     const gokDoku = {}, uzaktakiler = [], kemerler = {};
     // Bina parçalarını sokak boyunca dilimlere birleştirir: resimsiz düz renkler köşe rengine çevrilir (az çizim, aynı görüntü)
     function sadeles(gruplar) {
