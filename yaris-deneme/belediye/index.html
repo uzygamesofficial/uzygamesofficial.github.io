@@ -2139,13 +2139,23 @@ const CEVRE=(()=>{
     const egri = s => !alan ? yolEgri(s) : ALAN.rota ? alanEgri(ALAN.rs + s - ALAN.s0) : 0;
 
     const gokDoku = {}, uzaktakiler = [], kemerler = {};
+    // Bina parçalarını sokak boyunca dilimlere birleştirir: resimsiz düz renkler köşe rengine çevrilir (az çizim, aynı görüntü)
+    function sadeles(gruplar) {
+        const K = new Map(), duz = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3(), cik = [];
+        gruplar.forEach(g => { g.updateMatrixWorld(true); const dilim = Math.floor((g.position.x + 200) / 45); g.traverse(o => { if (!o.isMesh) return; let M = o.material, r = null;
+            if (M.type === 'MeshStandardMaterial' && !M.map && !M.bumpMap && !M.normalMap && !M.alphaMap && !M.transparent && !M.vertexColors && M.emissive.getHex() === 0) { const a = [Math.round(M.roughness * 5) / 5, M.metalness, M.side, M.envMapIntensity].join(); if (!duz.has(a)) { const q = M.clone(); q.color.set(0xffffff); q.vertexColors = true; q.roughness = Math.round(M.roughness * 5) / 5; duz.set(a, q); } r = M.color; M = duz.get(a); }
+            const k = dilim + M.uuid + o.castShadow; if (!K.has(k)) K.set(k, { M, c: o.castShadow, p: [], n: [], u: [], r: [] }); const q = K.get(k), A = o.geometry.attributes; nm.getNormalMatrix(o.matrixWorld);
+            for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(o.matrixWorld); q.p.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); q.n.push(v.x, v.y, v.z); q.u.push(A.uv.getX(i), A.uv.getY(i)); if (r) q.r.push(r.r, r.g, r.b); } }); });
+        K.forEach(q => { const b = new THREE.BufferGeometry(), f = (ad, a, n) => b.setAttribute(ad, new THREE.Float32BufferAttribute(a, n)); f('position', q.p, 3); f('normal', q.n, 3); f('uv', q.u, 2); if (q.r.length) f('color', q.r, 3); const o = new THREE.Mesh(b, q.M); o.castShadow = q.c; o.receiveShadow = true; cik.push(o); }); return cik;
+    }
     function dunyaKur() {
         const { kutu, std, tuval, dk, birles, ciplakAgac } = CEVRE, hep = new THREE.Group();
         const k = CEVRE.gok(renderer); scene.background = k.arka; scene.environment = k.env; scene.fog = new THREE.Fog('#b9c8d4', 80, 300); gokDoku.gok = new THREE.Object3D();
         const g = new THREE.DirectionalLight('#ffe9c8', 1.75); g.castShadow = true; g.shadow.mapSize.set(4096, 2048); g.shadow.bias = -0.0004; g.shadow.normalBias = 0.03;
         g.target.position.set(-72, 0, 6); g.position.set(-86, 30, 28); Object.assign(g.shadow.camera, { left: -120, right: 120, top: 34, bottom: -34, near: 1, far: 110 }); scene.add(g, g.target);
         // Onaylı sıra (yerler dene.html ile aynı)
-        [['maviBina', 0], ['griBina', -6.13], ['pembeBina', -11.97], ['yesilBina', 6.82], ['kahveBina', -23.5], ['hardalBina', -31.25], ['cumbaBina', 16.57], ['somonHan', 22.5], ['capaBina', -45.9, -3], ['duzBina', -53.6, -3], ['koyuBina', -60.6, -3], ['yesilBejBina', -65.95, -3], ['pembeHan', -83.55, -2.3], ['camliBina', -91.75, -4.2], ['maviGriBina', -100.08, -3], ['kremBina', -109.1, -2.8], ['acikKahveBina', -117.22, -2.6], ['beyazBina', -126.3, -2.8], ['sarmasikDuvar', -167.4, -1.6], ['viyaduk', -166.5, 0]].forEach(([f, x, z = 0]) => { const b = CEVRE[f](); b.g.position.set(x, 0, z); if (f === 'viyaduk') { b.g.rotation.y = Math.atan(0.25); b.g.scale.z = 1.16; /* ilk kolon sırası yolun dışında kalsın */ } scene.add(b.g); });
+        const sira = []; [['maviBina', 0], ['griBina', -6.13], ['pembeBina', -11.97], ['yesilBina', 6.82], ['kahveBina', -23.5], ['hardalBina', -31.25], ['cumbaBina', 16.57], ['somonHan', 22.5], ['capaBina', -45.9, -3], ['duzBina', -53.6, -3], ['koyuBina', -60.6, -3], ['yesilBejBina', -65.95, -3], ['pembeHan', -83.55, -2.3], ['camliBina', -91.75, -4.2], ['maviGriBina', -100.08, -3], ['kremBina', -109.1, -2.8], ['acikKahveBina', -117.22, -2.6], ['beyazBina', -126.3, -2.8], ['sarmasikDuvar', -167.4, -1.6], ['viyaduk', -166.5, 0]].forEach(([f, x, z = 0]) => { const b = CEVRE[f](); b.g.position.set(x, 0, z); if (f === 'viyaduk') { b.g.rotation.y = Math.atan(0.25); b.g.scale.z = 1.16; /* ilk kolon sırası yolun dışında kalsın */ } sira.push(b.g); });
+        sadeles(sira).forEach(o => scene.add(o));
         const S = CEVRE.sokak(300); S.position.x = -100; scene.add(S);
         const m = (c, o) => std(Object.assign({ color: c, envMapIntensity: 2.6 }, o))      /* güneş almayan sol yüzler kararmasın */, kald = m('#8f8d87'), asf = m('#5d5e60', { roughness: 0.93 }), beton = m('#a29f96'), cim = m('#59683c', { roughness: 1 }), tas = m('#857a6b'), demir = m('#26282b', { roughness: 0.6 }), mor = m('#43295e', { roughness: 0.55 }), morA = m('#8e7fa8', { roughness: 0.55 }), bey = m('#dcd9ce');
         const kt = (w, h, d, x, y, z, a) => kutu(hep, w, h, d, x, y, z, a), duz = (w, d, x, y, z, a) => { const o = kutu(hep, w, 0.02, d, x, y, z, a); o.castShadow = false; return o; };
@@ -2193,6 +2203,8 @@ const CEVRE=(()=>{
     let sonTur = 0;
     const baskaTur = a => turNo(a.s) !== turNo(O.s);
     function turBak() { const t = turNo(O.s); if (t !== sonTur) { if (t === sonTur + 1) { const e = el('tur-karart'); e.classList.remove('vur'); void e.offsetWidth; e.classList.add('vur'); } sonTur = t; } Object.values(kemerler).forEach(k => { k.G.visible = k.tur === t; }); }
+    // Tur dikişi: oyuncu yaklaşırken dikişin ötesindeki (henüz görünmeyen) trafik ileri alınır, kararmada önüne araç çıkmasın
+    function dikisAc() { const D = (turNo(O.s) + 1) * TB; if (O.s < D - 170) return; trafikler.forEach(t => { if (t.s < D || t.s > D + 95) return; for (let i = 0; i < 8; i++) { const e = t.s; t.s = D + 100 + i * 14; if (bosMu(t, t.x, 4, 4)) return; t.s = e; } t.s = D + 220; }); }
     // Akıcılık ölçümü (yarış boyunca)
     const olcum = { k: [], cizim: 0, ucgen: 0 };
     function olcumYaz() { const y = [...olcum.k].sort((a, b) => a - b); if (y.length < 30) return ''; const o = Math.round(y.length / y.reduce((a, b) => a + b, 0)), k = Math.round(1 / y[Math.floor(y.length * 0.95)]); return `Akıcılık: ortalama ${o}, en yavaş anlar ${k} kare. ${olcum.cizim} çizim, ${Math.round(olcum.ucgen / 1000)} bin üçgen, ekran katı ${renderer.getPixelRatio().toFixed(2)}. `; }
@@ -2659,7 +2671,7 @@ const CEVRE=(()=>{
         }
         if (durum !== 'yaris' && durum !== 'bitti') return;
         sure += dt;
-        rakipler.forEach(r => { if (sure > r.gec) rakipGuncelle(r, dt); }); if (!alan) trafikler.forEach(t => trafikYuru(t, dt)); else dubaYuru(dt);
+        dikisAc(); rakipler.forEach(r => { if (sure > r.gec) rakipGuncelle(r, dt); }); if (!alan) trafikler.forEach(t => trafikYuru(t, dt)); else dubaYuru(dt);
         if (durum === 'yaris') { oyuncuGuncelle(dt); kayitYaz(dt); } else bitisSurusu(dt);
         for (let i = 0; i < araclar.length; i++) if (araclar[i].g.visible) for (let j = i + 1; j < araclar.length; j++) if (araclar[j].g.visible && Math.abs(araclar[i].s - araclar[j].s) < 11) carpis(araclar[i], araclar[j], dt);
         araclar.forEach(a => { if (Math.abs(a.x) > Y.kenar) a.x = Math.sign(a.x) * Y.kenar; });
