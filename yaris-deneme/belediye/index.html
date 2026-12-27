@@ -91,7 +91,7 @@ html,body{height:100%;overflow:hidden;background:#C6D2DC;font-family:Barlow,sans
  <p>Serbest sürüş: virajlı geniş pist, başka araç yok.</p>
  <button id="ekle-btn" class="gizli">Oyunu ana ekrana ekle</button><p class="osm">Harita: © OpenStreetMap katkıcıları</p><button id="ayar-kapat">Tamam</button></div></div></div>
 <div id="mola" class="kart gizli"><div><h2>Duraklatıldı</h2><button id="devam" class="ana">Devam et</button><div class="ikili"><button id="bastan" class="ikinci">Baştan başla</button><button id="mola-menu" class="ikinci">Ana ekrana dön</button></div><div class="telde"><div class="ayar"><span>Gaz</span><button data-ayar="gaz:oto">Otomatik</button><button data-ayar="gaz:el">Pedalla</button><span>Oklar</span><button data-ayar="ok:sol">Solda</button><button data-ayar="ok:sag">Sağda</button></div><div class="ayar"><span>Turbo</span><button data-ayar="turbo:sol">Solda</button><button data-ayar="turbo:sag">Sağda</button><button data-ayar="turbo:iki">İki yanda</button></div></div><button id="kayit-btn2" class="ikinci">Sürüş kaydını indir</button></div></div>
-<div id="tur-karart"></div><div id="surum">Sürüm: 27 Ara 15:04</div><div id="ters-yon" hidden></div><div id="sonuc" class="kart gizli"><div><h2 id="sonuc-baslik"></h2><ol id="sonuc-liste"></ol><p id="sonuc-not"></p><button id="tekrar" class="ana">Tekrar yarış</button><button id="menuye" class="ikinci">Ana ekrana dön</button><button id="kayit-btn" class="ikinci">Sürüş kaydını indir</button></div></div>
+<div id="tur-karart"></div><div id="surum">Sürüm: 27 Ara 17:32</div><div id="ters-yon" hidden></div><div id="sonuc" class="kart gizli"><div><h2 id="sonuc-baslik"></h2><ol id="sonuc-liste"></ol><p id="sonuc-not"></p><button id="tekrar" class="ana">Tekrar yarış</button><button id="menuye" class="ikinci">Ana ekrana dön</button><button id="kayit-btn" class="ikinci">Sürüş kaydını indir</button></div></div>
 <div id="cevir"><i></i>Telefonu yan çevir<button id="cevir-btn" class="ana">Tam ekran aç</button></div>
 <div id="yukle">Kadıköy kuruluyor…</div>
 <script>
@@ -2563,7 +2563,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     function yarisKur() {
         for (let i = 0; i < 13; i++) { const a = trafikAraciOlustur(['sedan', 'minibus', 'taksi', 'suv', 'otobus', 'kucuk', 'karpuzcu'][i % 7]); a.g = a.mesh; a.g.rotation.order = 'YXZ'; a.trafik = true; a.g.visible = false; scene.add(a.g); trafikler.push(a); }
         O.g = playerGroup; playerGroup.rotation.order = 'YXZ';
-        efGrup = new THREE.Group(); efGrup.add(kivMesh, parlama); duman.forEach(d => efGrup.add(d.s)); scene.add(efGrup);
+        efGrup = new THREE.Group(); efGrup.add(kivMesh, parlama); duman.forEach(d => efGrup.add(d.s)); scene.add(efGrup); alevKur();
     }
     function dizilis() {
         const kim = ['erkek', 'taksici', 'kiz', 'baba', 'anne', 'komsu'].filter(k => k !== seciliAraba).slice(0, 5);
@@ -2693,7 +2693,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         { ad: 'Driver tarzı', yat: 4.8, yatG: 20, yatF: 7, yatS: 0.3, egim: 2.8, kam: 0.26, tut: 17, fr: 9.5 },
         { ad: 'Yumuşak', yat: 4.2, yatG: 26, yatF: 8, yatS: 0.36, egim: 2.8, kam: 0.2, tut: 27, fr: 11 },
         { ad: 'Gerçekçi', yat: 4.5, yatG: 14, yatF: 10, yatS: 0.38, egim: 2.2, kam: 0.19, tut: 9, fr: 9.5 },
-        { ad: 'En iyi', yat: 4.2, yatG: 18, yatF: 5.5, yatS: 0.34, egim: 4.2, kam: 0.24, tut: 17, fr: 9.5 }];      // v6: tuş 2 (Yumuşak ve Gerçekçi kodu duruyor ama düğmesi yok)
+        { ad: 'En iyi', yat: 6.5, yatG: 18, yatF: 5.5, yatS: 0.34, egim: 4.2, kam: 0.24, tut: 17, fr: 9.5 }];      // v6: tuş 2 (Yumuşak ve Gerçekçi kodu duruyor ama düğmesi yok)
     const ACIK = [4], drv = () => mod === 1 || mod === 4; MODLAR.forEach(m => { if (m) m.vir = hizProfili(m.tut, m.fr); });
     function surusSec(n) {
         if (durum === 'yaris' && n !== mod) { O.karisik = true; buyukYazi(MODLAR[n].ad.toLocaleUpperCase('tr'), '#FFD34A', 1); }
@@ -2729,7 +2729,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     const TEL = { yardim: 1, gaz: 'oto', ok: 'sol', turbo: 'iki' };      // telefonda ok tuşları: 1 = tuş yola göre açı seçer, 0 = bilgisayardaki gibi
     const DR = { HIZ: 11, ACI: 0.2, IC: 0.08, DIS: 0.08, EL: 0.05, YAY: 6.5, SON: 1, G: 21, YOL: 0.94, YON: 0.3, TOP: 2.4, SURT: 5, ASIRI: 4.5, ELFREN: 4, CEVIR: 0.15, BIRAK: 0.12, ILERI: 0.7, EGRI: 0.009 };
     // v13 (telefon): virajda ok SURE sn basılı tutulunca hafif drift kendiliğinden başlar. ACI = açının DR'ye oranı, SURT = yediği hızın oranı, ALAN = boş alanda bekleme (sn), BIRAK = ok bırakılınca kaç sn daha sürer (kısa dokunuşlarda açılıp kapanmasın). Düz yolda şerit değiştirmek drift başlatmaz.
-    const OTO = { SURE: 0.2, HIZ: 14, ACI: 0.68, SURT: 0.5, EGRI: 0.012, ALAN: 0.45, YAZI: 0.09, BIRAK: 0.3 };
+    const OTO = { SURE: 0.2, HIZ: 14, ACI: 1.3, SURT: 0.3, EGRI: 0.012, ALAN: 0.45, YAZI: 0.09, BIRAK: 0.8 };
     function otoDrift(dt, yon, V, gaz, fren) {
         O.okSure = yon && yon === O.okYon ? (O.okSure || 0) + dt : 0; O.okYon = yon; if (!dokunmatikAktif || !yon || fren || !gaz || V < OTO.HIZ) return false;
         return alan && !ALAN.rota ? O.okSure > OTO.ALAN : O.okSure > OTO.SURE && Math.max(egri(O.s) * yon, virajIleride(V) * yon) > OTO.EGRI;
@@ -2943,8 +2943,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         playerBody.rotation.z = S.yatma + Math.sin(oyunSaati * 7.3) * 0.0022 * ti; playerBody.rotation.x = S.egim; playerBody.position.y = Math.max(-0.05, S.zipla) + (Math.sin(oyunSaati * 23) + Math.sin(oyunSaati * 14.7)) * 0.0035 * ti;
         playerWheels.forEach((w, i) => { if (!(el0 && i > 1 && mod !== 2)) w.rotation.x -= ((O.man ? O.ile : O.v) + (drv() && i > 1 ? 16 * (O.pati || 0) : 0)) * dt / 0.38; if (i < 2) w.rotation.y = -(O.del || 0); });      // el freninde arka tekerlek kilitlenir
         stopLambalari.forEach(m => m.emissive.setHex(frenK > 0.15 ? 0xFF2211 : 0x4A0805));
-        if ((O.drift > 0.4 || (drv() && O.pati > 0.3 && O.v > 0.5)) && (dumanBekle -= dt) <= 0) { dumanBekle = 0.045; dumanCikar(rastgele(-0.8, 0.8), 0.25, 1.9, 1.3, 0.6);}
-        if (O.turboAcik && Math.random() < 40 * dt) kivilcimSac(0.5, 0.35, 2.3, 1, 0);
+        if ((O.drift > 0.4 || (drv() && O.pati > 0.3 && O.v > 0.5)) && (dumanBekle -= dt) <= 0) { dumanBekle = O.dr ? 0.034 : 0.045; dumanCikar(rastgele(-0.8, 0.8) - Math.sin(O.psi) * 1.9, 0.25, O.dr ? 2.5 : 1.9, O.dr ? 1.4 : 1.3, O.dr ? 0.8 : 0.6);}
         ses.motorGuncelle(O.man ? Math.abs(O.ile) : O.v, true, !!gazK, frenK > 0.15, ivm, Math.max(0, Math.max(Math.abs(O.kayAr), Math.abs(O.kayOn), drv() ? 0.3 * (O.pati || 0) : 0) - 0.13) * 45, dokunmatikAktif);
         O.ivm = ivm;
         if (!alan && !O.bitti && O.s >= BITIS) { bitisSira.push(O); O.bitti = bitisSira.length; O.zaman = sure; yarisBitti(); }
@@ -2982,6 +2981,33 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     function bip(f, sn = 0.16) { if (!ses.ctx || ses.muted) return; const t = ses.ctx.currentTime, o = ses.ctx.createOscillator(), g = ses.ctx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + sn); o.connect(g); g.connect(ses.ctx.destination); o.start(t); o.stop(t + sn); }
 
     // ---------------------------------------------------------------- Kamera
+    // Turbo alevi: egzoz ucundan arkaya uzanan, titreyen alev (playerGroup'a bağlı, arabayla döner)
+    const ALEV = { N: 8, g: null, parca: [], guc: 0, zemin: null };
+    function alevKur() {
+        const doku = (ic, orta, dis) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, ic); r.addColorStop(0.45, orta); r.addColorStop(1, dis); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };
+        const dis = doku('rgba(255,150,30,1)', 'rgba(255,84,12,0.8)', 'rgba(220,30,0,0)'), ic = doku('rgba(255,255,235,1)', 'rgba(255,214,90,0.85)', 'rgba(255,150,30,0)'), mavi = doku('rgba(200,230,255,1)', 'rgba(70,140,255,0.8)', 'rgba(40,80,255,0)');
+        const mat = (map, kat) => new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: kat });
+        ALEV.g = new THREE.Group(); ALEV.g.visible = false; playerGroup.add(ALEV.g);
+        for (let b = 0; b < 2; b++) {
+            const ekle = (m, i, tur) => { const s = new THREE.Sprite(m); s.renderOrder = 5 + tur; ALEV.g.add(s); ALEV.parca.push({ s, b, i, tur }); };
+            for (let i = ALEV.N - 1; i >= 0; i--) ekle(mat(dis, 0.9 - i * 0.07), i, 0);
+            for (let i = 4; i >= 0; i--) ekle(mat(ic, 1 - i * 0.1), i, 1);
+            ekle(mat(mavi, 0.9), 0, 2);
+        }
+        ALEV.zemin = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.4), new THREE.MeshBasicMaterial({ map: doku('rgba(255,140,40,0.55)', 'rgba(255,100,20,0.22)', 'rgba(255,80,0,0)'), transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+        ALEV.zemin.rotation.x = -Math.PI / 2; ALEV.zemin.position.set(0, 0.06, 3); ALEV.g.add(ALEV.zemin);
+    }
+    function alevGuncelle(dt) {
+        const acik = O.turboAcik && durum === 'yaris'; if (acik && ALEV.guc < 0.05) ALEV.guc = 1.5;      // yanınca bir an büyük parlar
+        ALEV.guc += ((acik ? 1 : 0) - ALEV.guc) * (1 - Math.exp(-(acik ? 7 : 14) * dt)); ALEV.g.visible = ALEV.guc > 0.04; if (!ALEV.g.visible) return;
+        const spor = ARABALAR[seciliAraba].spor, t = oyunSaati, boru = spor ? [0.5, 0.68] : [-0.6];
+        for (const { s, b, i, tur } of ALEV.parca) {
+            if (!(s.visible = b < boru.length)) continue;
+            const f = i / ALEV.N, tit = 0.86 + 0.14 * Math.sin(t * 47 + i * 1.9 + b * 2) + 0.1 * Math.sin(t * 83 + i * 3.1), g = ALEV.guc, boy = (tur === 0 ? 0.42 * Math.pow(1 - f, 0.8) + 0.05 : tur === 1 ? 0.25 * (1 - i / 5.5) : 0.2) * tit * (spor ? 0.85 : 1) * (0.5 + 0.5 * g) * 1.3;
+            s.position.set(boru[b] + Math.sin(t * 31 + i * 0.9) * 0.05 * f, 0.31 + f * 0.1 + Math.sin(t * 39 + i * 1.3) * 0.03 * f, 2.3 + i * (tur === 1 ? 0.17 : 0.25) * g * (0.9 + 0.1 * tit)); s.scale.set(boy, boy, 1);
+        }
+        ALEV.zemin.position.x = spor ? 0.59 : -0.6; ALEV.zemin.material.opacity = Math.min(1, ALEV.guc) * (0.8 + 0.2 * Math.sin(t * 53));
+    }
     const kamBak = new THREE.Vector3(), kamYer = new THREE.Vector3(); let dikey = 0;
     function kamerayiAyarla() {
         const en = innerWidth, boy = innerHeight; camera.aspect = en / boy; dikey = Math.max(0, Math.min(1, (1.25 - en / boy) / 0.7)); temelFov = 58 + dikey * 14; camera.updateProjectionMatrix(); renderer.setSize(en, boy);
@@ -3051,7 +3077,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         el('hud').classList.add('gizli'); el('sonuc').classList.remove('gizli');
     }
     function menuyeDon() { manSifirla(); durum = 'menu'; ses.motorGuncelle(0, false); ['sonuc', 'mola', 'hud'].forEach(i => el(i).classList.add('gizli')); el('menu').classList.remove('gizli'); alan = false; Y.kenar = YH - 0.95; document.body.classList.remove('alanda'); el('en-iyi').textContent = enIyiAl() ? 'En iyi süren ' + enIyiYaz() : ''; mola = false; O.s = 60; }
-    function yarisaBasla() { manSifirla(); el('takma-ad').blur(); ses.baslat(); arabaSec(seciliAraba); dizilis(); durum = 'say'; sayac = 3.6; mola = false; kontrolleriBirak(); kamX = O.x * 0.86; kamH = null; ['sonuc', 'mola', 'menu'].forEach(i => el(i).classList.add('gizli')); el('hud').classList.remove('gizli'); O.ivm = 0; }
+    function yarisaBasla() { ALEV.guc = 0.3; manSifirla(); el('takma-ad').blur(); ses.baslat(); arabaSec(seciliAraba); dizilis(); durum = 'say'; sayac = 3.6; mola = false; kontrolleriBirak(); kamX = O.x * 0.86; kamH = null; ['sonuc', 'mola', 'menu'].forEach(i => el(i).classList.add('gizli')); el('hud').classList.remove('gizli'); O.ivm = 0; }
 
     // ---------------------------------------------------------------- Döngü
     let mola = false, kareT = 0, kareN = 0, kareHiz = 60;
@@ -3061,7 +3087,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         if (durum !== 'menu') araclar.forEach(a => { if (a.g.visible) arabaKoy(a); });
         else { rakipler.concat(trafikler).forEach(a => { a.g.visible = false; }); arabaKoy(Object.assign(O, { s: 82, x: -2.6, burun: -0.5 })); }
         rakipler.forEach(r => { r.e.visible = durum !== 'menu' && Math.abs(r.s - O.s) > 5; const u = Math.max(1, Math.min(3, Math.abs(r.s - O.s) / 26)); r.e.scale.set(2.8 * u, 0.7 * u, 1); r.e.position.y = 2.3 + 0.5 * u; });
-        turBak(); kameraGuncelle(dt); efGrup.position.copy(O.g.position); efGrup.rotation.y = -nokta(O.s).h; carpismaEfektleri(dt);
+        turBak(); kameraGuncelle(dt); efGrup.position.copy(O.g.position); efGrup.rotation.y = -nokta(O.s).h; carpismaEfektleri(dt); alevGuncelle(dt);
         if (durum !== 'menu') araclar.forEach(a => { const L = Math.hypot(a.g.position.x - camera.position.x, a.g.position.z - camera.position.z); if (a !== O) a.g.scale.setScalar(L < a.l / 2 + 0.9 || baskaTur(a) ? 0.0001 : 1); });      // kameranın içine giren araç çizilmez
         gokDoku.gok.position.set(camera.position.x, 0, camera.position.z); uzaktakiler.forEach(m => { m.visible = Math.hypot(m.position.x - camera.position.x, m.position.z - camera.position.z) < 470; });
         if (durum !== 'menu') hud(dt); renderer.render(scene, camera); if (durum === 'yaris') { olcum.cizim = Math.max(olcum.cizim, renderer.info.render.calls); olcum.ucgen = Math.max(olcum.ucgen, renderer.info.render.triangles); }
