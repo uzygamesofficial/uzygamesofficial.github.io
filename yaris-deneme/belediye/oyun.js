@@ -574,18 +574,19 @@
             k.start(t);
         }
         carpismaSesi(tur = 'sert', guc = 1, yan = 0) {
-            const s = this.carpma && this.carpma[tur];
+            const s = this.carpma && (this.carpma[tur] || this.carpma.sert);
             if (!s || this.muted) return;
             const t = this.ctx.currentTime, k = this.ctx.createBufferSource(), g = this.ctx.createGain();
-            k.buffer = s; k.playbackRate.value = 0.94 + Math.random() * 0.12;      // her çarpma biraz farklı duyulsun
-            g.gain.value = tur === 'son' ? 1.35 : 1.15 + 0.5 * guc;
-            k.connect(g);
+            k.buffer = s; k.playbackRate.value = (tur === 'son' ? 0.76 : 0.82) + Math.random() * 0.08;      // her çarpma biraz farklı duyulsun
+            const sg = tur === 'son' ? 1.5 : tur === 'hafif' ? 0.4 + 1.2 * guc : 0.9 + 0.7 * guc; g.gain.setValueAtTime(sg * 0.35, t); g.gain.linearRampToValueAtTime(sg, t + 0.012);
+            const lp = this.ctx.createBiquadFilter(), bas = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = tur === 'hafif' ? 750 : 1100; lp.Q.value = 0.5; bas.type = 'peaking'; bas.frequency.value = 200; bas.Q.value = 0.8; bas.gain.value = 7; k.connect(lp); lp.connect(bas); bas.connect(g);
+            { const v = this.ctx.createOscillator(), z = this.ctx.createGain(), su = tur === 'son' ? 0.34 : 0.22; v.type = 'triangle'; v.frequency.setValueAtTime(230, t); v.frequency.exponentialRampToValueAtTime(95, t + su); z.gain.setValueAtTime(0.0001, t); z.gain.linearRampToValueAtTime(0.9, t + 0.008); z.gain.exponentialRampToValueAtTime(0.001, t + su); v.connect(z); z.connect(g); v.start(t); v.stop(t + su + 0.02); }
             if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = yan * 0.3; g.connect(p); p.connect(this.carpmaCikis); }
             else g.connect(this.carpmaCikis);
             k.start(t);
             // Motor çarpmayı boğmasın: hemen kısılır, vuruş geçince geri gelir
             const m = this.motorKis.gain, ac = t + s.duration * 0.35;
-            m.cancelScheduledValues(t); m.setTargetAtTime(0.12, t, 0.012); m.setTargetAtTime(1, ac, 0.25);
+            m.cancelScheduledValues(t); m.setTargetAtTime(tur === 'hafif' ? 0.6 : 0.12, t, 0.012); m.setTargetAtTime(1, ac, 0.25);
         }
     }
 
@@ -4110,7 +4111,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     // Yolun sonundaki balya duvarı: rakip ve trafik içine giremez
     function duvarDur(a) { if (a.s > SG.duvar - 3.5) { a.s = SG.duvar - 3.5; a.v = 0; } }
     // VİRAJ OKU (29 Ara, kullanıcı B'yi seçti): virajın başında, yolun üstünde havada duran sade parlak ok. [viraj başı (m), yön: 1 sağ, -1 sol]. Yol değişince yerler `viraj_bul.js` ile yeniden çıkarılır.
-    const VOK = [[765, 1], [1225, -1], [1400, -1], [1480, 1], [1550, -1], [1605, 1], [1690, -1], [1895, 1]], VOKUZAK = 110, vok = {}, VOKYER = true, vokYer = [];      // VOKYER: true yola boyalı (A), false havada (B)
+    const VOK = [[765, 1], [1225, -1], [1400, -1], [1480, 1], [1550, -1], [1605, 1], [1690, -1], [1895, 1]], VOKUZAK = 110, vok = {}, VOKYER = false, vokYer = [];      // VOKYER: true yola boyalı (A), false havada (B)
     function virajOkuKur() {
         if (VOKYER) {
             const M = {}; [1, -1].forEach(yon => { const c = document.createElement('canvas'), x = c.getContext('2d'), m = a => 128 + a * yon; c.width = 256; c.height = 512; x.shadowColor = '#ffcf5a'; x.shadowBlur = 14; x.strokeStyle = x.fillStyle = '#FFF0C2'; x.lineWidth = 50; x.lineJoin = 'round'; x.beginPath(); x.moveTo(m(-55), 495); x.lineTo(m(-55), 250); x.quadraticCurveTo(m(-55), 130, m(15), 130); x.stroke(); x.beginPath(); x.moveTo(m(8), 22); x.lineTo(m(112), 130); x.lineTo(m(8), 238); x.fill(); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; M[yon] = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, toneMapped: false }); });
@@ -4130,7 +4131,8 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         const y = O.s - turNo(O.s) * TB, v = durum === 'yaris' || durum === 'say' ? VOK.find(a => a[0] > y + 3) : null, d = v ? v[0] - y : 1e9;
         [1, -1].forEach(q => { vok[q].visible = !!v && v[1] === q && d < VOKUZAK; }); if (d >= VOKUZAK) return;
         const o = vok[v[1]], p = duzNokta(v[0]), b = Math.max(1, d / 40);      // uzakta da okunsun diye 40 m'den ötede boyu sabit görünür
-        o.position.set(p.x, p.y + 5.5, p.z); o.scale.set(12 * b, 4 * b, 1); o.material.opacity = Math.max(0, Math.min(1, (VOKUZAK - d) / 20, (d - 2) / 8));
+        o.position.set(p.x, p.y + 5.5, p.z); o.scale.set(10 * b, 3.33 * b, 1); const w = camera.getWorldDirection(new THREE.Vector3()), ax = p.x - camera.position.x, az = p.z - camera.position.z, on = (w.x * ax + w.z * az) / (Math.hypot(w.x, w.z) * Math.hypot(ax, az) || 1);      // on: ok tam karşıda mı (S virajda yandan görünüp kafa karıştırmasın)
+        o.material.opacity = Math.max(0, Math.min(1, (VOKUZAK - d) / 20, (d - 2) / 8, (on - 0.85) / 0.06));
     }
     function parkCarp(dt) {
         const y = ((O.s % TB) + TB) % TB;
@@ -4140,7 +4142,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
             if (gx < 0.45 || gx < gs * 0.5) { guc = Math.max(0, O.vx * yn); O.x -= yn * gx; if (guc > 0) O.vx = -yn * guc * 0.3; O.v = Math.max(Math.min(O.v, 9), O.v - 5 * dt - guc * 0.5); if (!O.man && O.psi * yn > -0.03) { O.psi += (-yn * 0.05 - O.psi) * (1 - Math.exp(-6 * dt)); O.r *= Math.exp(-8 * dt); } }
             else { const on = ds > 0 ? 1 : -1; guc = Math.max(0, O.v * on); O.s -= on * gs; if (guc > 0) O.v *= guc > 4 ? 0.25 : 0.6; O.x -= yn * 2.2 * dt; O.vx = -yn * Math.max(1.5, Math.abs(O.vx) * 0.3); }
             O.kenarda = 0.25;
-            if (guc > 1.2 && sure - sonCarp > 0.35) { sonCarp = sure; O.carpma++; const sert = Math.min(1, guc / 14); sarsinti = Math.min(1, 0.2 + sert); kivilcimSac(yn * 0.9, 0.6, ds > 2 ? -2.1 : 0, 8 + 20 * sert, -yn); S.ziplaH += 0.4 * sert; ses.carpismaSesi(sert > 0.7 ? 'son' : 'sert'); O.makasOlmaz = sure; }
+            if (guc > 1.2 && sure - sonCarp > 0.35) { sonCarp = sure; O.carpma++; const sert = Math.min(1, guc / 14); sarsinti = Math.min(1, 0.2 + sert); kivilcimSac(yn * 0.9, 0.6, ds > 2 ? -2.1 : 0, 8 + 20 * sert, -yn); S.ziplaH += 0.4 * sert; ses.carpismaSesi(sert > 0.75 ? 'son' : sert > 0.35 ? 'sert' : 'hafif', sert, yn); O.makasOlmaz = sure; }
         }
     }
     // Akıcılık ölçümü (yarış boyunca)
@@ -4351,13 +4353,13 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
             if (ben && guc > 1.2) { a.v *= 0.985; b.v *= 0.985; }
         } else {                                    // arkadan
             const [r, f] = ds > 0 ? [a, b] : [b, a], bag = r.v - f.v; r.s -= gs * 0.7; f.s += gs * 0.3; guc = Math.max(0, bag) * 0.8;
-            if (bag > 0) { const o = f.trafik ? 0.34 : 0.42; f.v += bag * o; r.v = Math.max(0, f.v - bag * 0.12); const y = Math.sign(r.x - f.x) || 1; r.vx += y * Math.min(3, bag * 0.2); f.vx -= y * Math.min(2.5, bag * 0.15); }
+            if (bag > 0) { const o = r.ben ? (f.trafik ? 0.62 : 0.5) : f.trafik ? 0.34 : 0.42; f.v += bag * o; r.v = Math.max(0, f.v - bag * (r.ben ? 0.02 : 0.12)); const y = Math.sign(r.x - f.x) || 1; r.vx += y * Math.min(r.ben ? 4 : 3, bag * (r.ben ? 0.28 : 0.2)); f.vx -= y * Math.min(2.5, bag * 0.15); }
         }
         if (ben && guc > 2 && sure - sonCarp > 0.35) {
             sonCarp = sure; const o = a.ben ? b : a, sert = Math.min(1, guc / 16); O.carpma++;
             const yon = Math.sign(o.x - O.x) || 1, on = o.s - O.s; kivilcimSac(yon * 0.9, 0.6, on > 2 ? -2.1 : 0, 8 + 22 * sert, -yon);
             parlama.position.set(yon * 0.8, 0.8, on > 2 ? -2.2 : 0); parlama.visible = true; parlamaOmur = 0.22; sarsinti = Math.min(1.1, 0.25 + sert); S.ziplaH += 0.5 * sert;
-            if (sert > 0.15) ses.carpismaSesi(sert > 0.7 ? 'son' : 'sert'); O.makasOlmaz = sure;
+            ses.carpismaSesi(sert > 0.75 ? 'son' : sert > 0.35 ? 'sert' : 'hafif', sert, yon); O.makasOlmaz = sure;
         }
     }
 
