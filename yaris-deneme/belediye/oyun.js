@@ -4792,7 +4792,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     }
     function hud(dt) {
         yaz('sira', String(siraBul())); if (hazirKare % 6 === 0 || O.bitti) yaz('sure', sureYaz(sure)); if (hazirKare % 4 === 0) yaz('hiz', String(Math.round(Math.hypot(O.v, O.vx) * 3.6))); const frenLazim = cizgiAcik && !alan && durum === 'yaris' && O.v > dizi(VCIZ, O.s + O.v * 0.45) + 1.5; el('hiz').style.color = frenLazim ? '#FF5A48' : ''; yaz('vites', frenLazim ? 'FREN!' : O.man && O.ile < -0.2 ? 'GERİ' : (ses.vites || 1) + '. vites'); frenCizgisi(); yaz('kalan', O.bitti ? 'Bitti' : Math.max(0, Math.round((BITIS - O.s) / 10) * 10) + ' m');
-        el('turbo-dolu').style.transform = `scaleX(${(O.turbo / 100).toFixed(3)})`; el('turbo').classList.toggle('yanik', O.turboAcik); el('turbo').classList.toggle('hazir', O.turbo > 35); hizCizgisi(O.turboAcik ? 0.75 : Math.max(0, (O.v - 38) / 40));
+        el('turbo-dolu').style.transform = `scaleX(${(O.turbo / 100).toFixed(3)})`; { const y = Math.round(O.turbo); if (y !== O.turYaz) { O.turYaz = y; ['b-turbo', 'b-turbo2'].forEach(i => el(i).style.setProperty('--dol', y + '%')); } } el('turbo').classList.toggle('yanik', O.turboAcik); el('turbo').classList.toggle('hazir', O.turbo > 35); hizCizgisi(O.turboAcik ? 0.75 : Math.max(0, (O.v - 38) / 40));
         if (yaziT > 0 && (yaziT -= dt) <= 0) el('yazi').classList.remove('vur');
         driftGor = O.dr && !O.dr.topla && Math.abs(O.kayAr) > OTO.YAZI ? 0.25 : Math.max(0, driftGor - dt); el('drift-yazi').classList.toggle('acik', driftGor > 0);
         hazirKare++;
@@ -4872,7 +4872,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         document.body.classList.toggle('elgaz', TEL.gaz === 'el'); document.body.classList.toggle('ters', TEL.ok === 'sag'); el('b-turbo').hidden = TEL.turbo === TEL.ok; el('b-turbo2').hidden = TEL.turbo !== 'iki' && TEL.turbo !== TEL.ok;      // b-turbo pedal yanında, b-turbo2 okların üstünde
         document.querySelectorAll('[data-ayar]').forEach(b => { const [a, d] = b.dataset.ayar.split(':'), s = TEL[a] === d; b.classList.toggle('secili', s); b.setAttribute('aria-pressed', s); });
         const ok = TEL.ok === 'sol' ? 'Sol' : 'Sağ', ped = TEL.ok === 'sol' ? 'Sağ' : 'Sol';
-        el('tel-anlat').innerHTML = `<b>${ok} parmak</b>: sağ ve sol oklar. <b>${ped} parmak</b>: ${TEL.gaz === 'el' ? 'gaz ve fren' : 'fren (gaz otomatik)'}. Durunca freni basılı tut, geri gider. Virajda oku basılı tut, araba kendi hafif drift yapar. Turbo dolunca düğmesi çıkar, bir kere dokun.`;
+        el('tel-anlat').innerHTML = `<b>${ok} parmak</b>: sağ ve sol oklar. <b>${ped} parmak</b>: ${TEL.gaz === 'el' ? 'gaz ve fren' : 'fren (gaz otomatik)'}. Durunca freni basılı tut, geri gider. Virajda oku basılı tut, araba kendi hafif drift yapar. Yıldırımın halkası dolunca turbo hazır, bir kere dokun.`;
     }
     const solOrta = () => { const a = el('t-sol').getBoundingClientRect(), b = el('t-sag').getBoundingClientRect(); return (a.right + b.left) / 2; };
     const pedalOrta = () => { const a = el('b-gaz').getBoundingClientRect(), b = el('b-pedal').getBoundingClientRect(); return TEL.ok === 'sol' ? (a.left + b.right) / 2 : innerWidth - (a.right + b.left) / 2; };
