@@ -573,7 +573,32 @@
             else g.connect(this.cikis);
             k.start(t);
         }
+        deneCal(tur, guc, yan) {
+            if (this.muted) return;
+            const c = this.ctx, t = c.currentTime, k = c.createBufferSource(), g = c.createGain(), sg = tur === 'son' ? 1.1 : tur === 'hafif' ? 0.3 + 0.8 * guc : 0.7 + 0.4 * guc;
+            if (this.deneSon) this.deneSon.gain.setTargetAtTime(0, t, 0.04);
+            this.deneSon = g; k.buffer = this.dene; g.gain.setValueAtTime(sg, t); if (tur === 'hafif') g.gain.setTargetAtTime(0, t + 0.7, 0.2);
+            k.connect(g);
+            if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = yan * 0.3; g.connect(p); p.connect(this.carpmaCikis); } else g.connect(this.carpmaCikis);
+            k.start(t);
+            const m = this.motorKis.gain; m.cancelScheduledValues(t); m.setTargetAtTime(tur === 'hafif' ? 0.6 : 0.2, t, 0.012); m.setTargetAtTime(1, t + Math.min(1.1, this.dene.duration * 0.35), 0.25);
+        }
+        // Baştaki sessizlik ve hazırlık gürültüsü atılır (vuruş çarpma anında duyulsun), ses düzeyi eşitlenir
+        async deneYukle(dosya) {
+            this.baslat();
+            const s = await this.ctx.decodeAudioData(await dosya.arrayBuffer()), sr = s.sampleRate, K = [];
+            for (let i = 0; i < s.numberOfChannels; i++) K.push(s.getChannelData(i));
+            let tepe = 0, bas = 0, son = s.length - 1; const v = i => { let m = 0; for (const d of K) m = Math.max(m, Math.abs(d[i])); return m; };
+            for (let i = 0; i < s.length; i++) tepe = Math.max(tepe, v(i));
+            if (tepe < 0.003) throw new Error('sessiz');
+            while (v(bas) < tepe * 0.6) bas++;
+            while (son > bas && v(son) < tepe * 0.01) son--;
+            bas = Math.max(0, bas - Math.floor(sr * 0.01)); const n = Math.min(son - bas + 1, sr * 4), y = this.ctx.createBuffer(K.length, n, sr), f = Math.min(n, Math.floor(sr * 0.05)), a = Math.floor(sr * 0.004);
+            K.forEach((d, c) => { const o = y.getChannelData(c); for (let i = 0; i < n; i++) o[i] = d[bas + i] * 0.95 / tepe * Math.min(1, i / a, (n - i) / f); });
+            this.dene = y; this.carpismaSesi('sert', 0.8, 0);
+        }
         carpismaSesi(tur = 'sert', guc = 1, yan = 0) {
+            if (this.dene) return this.deneCal(tur, guc, yan);
             const s = this.carpma && (this.carpma[tur] || this.carpma.sert);
             if (!s || this.muted) return;
             const t = this.ctx.currentTime, k = this.ctx.createBufferSource(), g = this.ctx.createGain();
@@ -4887,6 +4912,12 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     el('ayar-btn').addEventListener('click', () => ayarAc(true)); el('ayar-kapat').addEventListener('click', () => ayarAc(false)); el('ayarlar').addEventListener('click', e => { if (e.target === e.currentTarget) ayarAc(false); });
     el('basla').addEventListener('click', () => { alan = false; yarisaBasla(); }); el('alan-btn').addEventListener('click', () => { alan = true; yarisaBasla(); }); document.querySelectorAll('[data-surus]').forEach(b => b.addEventListener('click', () => { surusSec(+b.dataset.surus); b.blur(); })); el('kayit-btn2').addEventListener('click', kayitIndir); el('tekrar').addEventListener('click', yarisaBasla); el('menuye').addEventListener('click', menuyeDon); el('kayit-btn').addEventListener('click', kayitIndir); el('devam').addEventListener('click', () => { ses.baslat(); molaVer(false); }); el('bastan').addEventListener('click', yarisaBasla); el('mola-menu').addEventListener('click', menuyeDon);
     el('mola-btn').addEventListener('click', e => { e.currentTarget.blur(); molaVer(true); }); el('ses-btn').addEventListener('click', e => { ses.baslat(); const k = ses.toggleMute(), b = e.currentTarget; b.textContent = k ? 'Ses kapalı' : 'Ses açık'; b.blur(); });
+
+
+    { const g = document.getElementById('ses-dosya'), B = document.querySelectorAll('.ses-sec'), yaz = t => B.forEach(b => { b.textContent = t; });
+      B.forEach(b => b.addEventListener('click', () => { g.value = ''; g.click(); b.blur(); }));
+      g.addEventListener('change', async () => { const d = g.files[0]; if (!d) return; yaz('Ses açılıyor...');
+        try { await ses.deneYukle(d); yaz('Yeni çarpma sesi hazır ✓ (başka seç)'); } catch (e) { yaz('Bu dosya açılmadı, başka seç'); } }); }
 
     addEventListener('load', async () => {
         if (window.SURUM_BAK) await SURUM_BAK; await new Promise(r => { setTimeout(r, 300); requestAnimationFrame(() => requestAnimationFrame(r)); });      // önce yükleme ekranı çizilsin
