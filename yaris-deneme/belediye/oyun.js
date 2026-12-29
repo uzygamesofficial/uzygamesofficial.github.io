@@ -575,9 +575,9 @@
         }
         deneCal(tur, guc, yan) {
             if (this.muted) return;
-            const c = this.ctx, t = c.currentTime, k = c.createBufferSource(), g = c.createGain(), sg = tur === 'son' ? 1.1 : tur === 'hafif' ? 0.3 + 0.8 * guc : 0.7 + 0.4 * guc;
+            const c = this.ctx, t = c.currentTime, k = c.createBufferSource(), g = c.createGain(), sg = tur === 'son' ? 0.65 : tur === 'hafif' ? 0.15 + 0.45 * guc : 0.38 + 0.22 * guc;
             if (this.deneSon) this.deneSon.gain.setTargetAtTime(0, t, 0.04);
-            this.deneSon = g; k.buffer = this.dene; g.gain.setValueAtTime(sg, t); if (tur === 'hafif') g.gain.setTargetAtTime(0, t + 0.7, 0.2);
+            this.deneSon = g; k.buffer = this.dene; g.gain.setValueAtTime(sg, t); g.gain.setTargetAtTime(0, t + (tur === 'hafif' ? 0.35 : tur === 'son' ? 1.4 : 0.8), 0.15);
             k.connect(g);
             if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = yan * 0.3; g.connect(p); p.connect(this.carpmaCikis); } else g.connect(this.carpmaCikis);
             k.start(t);
