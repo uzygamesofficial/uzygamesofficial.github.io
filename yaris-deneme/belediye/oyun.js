@@ -3775,8 +3775,38 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         const G = 'shadowmap_pars_fragment', t = C[G], i = t.indexOf('shadow = (', t.indexOf('SHADOWMAP_TYPE_PCF_SOFT )')), son = '( 1.0 / 9.0 );', j = t.indexOf(son, i); if (i < 0 || j < 0) throw new Error('gölge kodu değişmiş');
         C[G] = t.slice(0, i) + 'shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( dx, 0.0 ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0.0, dy ), shadowCoord.z ), texture2DCompare( shadowMap, uv + texelSize, shadowCoord.z ), f.x ), f.y );' + t.slice(j + son.length); }
     const UZAK = [], gokDoku = {}, uzaktakiler = [], kemerler = {};
+    // RESİM PAKETİ (29 Ara, 24. sohbet): her bina cephesinin ayrı resmi vardı (467 resim = 467 ayrı çizim emri; A54'te kare başına 11-12 ms hazırlık).
+    // Aynı ayarlı malzemelerin resimleri büyük ortak resimlere dizilir, UV'ler kaydırılır; sonra sadeles() bunları kendiliğinden tek parçada birleştirir. Görüntü aynı kalır.
+    // Sadece 0-1 arası UV (tekrarsız), saydam olmayan, tuvalden gelen resimler; resmin kullanılmayan kenarı kırpılır (yarı boş tabela atlasları). Pürüz (bump) resmi ortak ve tek kalır, gölgelendiricide tekrarlanır.
+    const PAKET_PURUZ = 5.5, paketPuruz = N => { N.onBeforeCompile = s => { const P = '#include <bumpmap_pars_fragment>'; if (!s.fragmentShader.includes(P)) throw new Error('pürüz kodu değişmiş'); s.fragmentShader = s.fragmentShader.replace(P, THREE.ShaderChunk.bumpmap_pars_fragment.replace(/\bvUv\b/g, '( vUv * uPuruz )').replace('uniform sampler2D bumpMap;', 'uniform sampler2D bumpMap; uniform vec2 uPuruz;')); s.uniforms.uPuruz = { value: N.userData.puruz }; }; };
+    function paketle(gruplar) {
+        const PB = 4096, PAY = 8, KUME = new Map(), v8 = x => Math.ceil(x / 8) * 8;
+        gruplar.forEach(g => g.traverse(o => {
+            if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return; const M = o.material, t = M.map, b = M.bumpMap, U = o.geometry.attributes.uv;
+            if (!(M.type === 'MeshStandardMaterial' || M.type === 'MeshBasicMaterial') || !t || !U || !t.image || !t.image.getContext || M.transparent || M.alphaTest || M.vertexColors) return;
+            if (M.normalMap || M.roughnessMap || M.metalnessMap || M.emissiveMap || M.alphaMap || M.aoMap || M.lightMap || t.rotation || (b && b.image.width !== 256)) return;
+            let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (let i = 0; i < U.count; i++) { const x = U.getX(i) * t.repeat.x + t.offset.x, y = 1 - U.getY(i) * t.repeat.y - t.offset.y; if (x < -0.002 || x > 1.002 || y < -0.002 || y > 1.002) return; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+            const bs = b ? M.bumpScale >= 0.003 && M.bumpScale <= 0.007 ? 0.005 : M.bumpScale : 0, k = [M.type, M.color.getHex(), M.roughness, M.metalness, M.envMapIntensity, M.side, M.fog, M.toneMapped, M.depthWrite, M.polygonOffset, M.polygonOffsetFactor, M.polygonOffsetUnits, M.emissive && M.emissive.getHex(), bs, b && b.uuid, t.encoding, t.magFilter, t.minFilter].join();
+            if (!KUME.has(k)) KUME.set(k, { M, bs, R: new Map() }); const R = KUME.get(k).R; if (!R.has(t.image)) R.set(t.image, { i: t.image, o: [], x0, x1, y0, y1 }); const r = R.get(t.image); r.o.push([o, t]); r.x0 = Math.min(r.x0, x0); r.x1 = Math.max(r.x1, x1); r.y0 = Math.min(r.y0, y0); r.y1 = Math.max(r.y1, y1);
+        }));
+        // raflara dizer (uzun boylular önce); sığmazsa null
+        const diz = (L, W) => { let x = 0, y = 0, h = 0, en = 0; const yer = []; for (const r of [...L].sort((a, b) => b.h - a.h || b.w - a.w)) { if (r.w > W) return null; if (x + r.w > W) { y += h; x = h = 0; } if (y + r.h > PB) return null; yer.push([r, x + PAY, y + PAY]); x += r.w; h = Math.max(h, r.h); en = Math.max(en, x); } return { yer, W: en, H: y + h }; };
+        KUME.forEach(({ M, bs, R }) => {
+            const L = [...R.values()], S = []; L.forEach(r => { const w = r.i.width, h = r.i.height; r.a = Math.max(0, Math.floor(r.x0 * w) - 2); r.b = Math.max(0, Math.floor(r.y0 * h) - 2); r.en = Math.min(w, Math.ceil(r.x1 * w) + 2) - r.a; r.boy = Math.min(h, Math.ceil(r.y1 * h) + 2) - r.b; r.w = v8(r.en + 2 * PAY); r.h = v8(r.boy + 2 * PAY); }); if (L.length < 2 && L[0].en * L[0].boy > 0.7 * L[0].i.width * L[0].i.height) return;
+            // sokaktaki sıra korunur ki yan yana binalar aynı resme düşsün
+            let q = []; L.forEach(r => { if (q.length && !diz([...q, r], PB)) { S.push(q); q = []; } q.push(r); }); S.push(q);
+            S.forEach(q => {
+                let s = null; for (let w = 512; w <= PB; w += 256) { const d = diz(q, w); if (d && (!s || d.W * d.H < s.W * s.H)) s = d; } const { W, H } = s, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+                s.yer.forEach(([r, X, Y]) => { const i = r.i, a = r.en, b = r.boy, u = r.a, v = r.b, p = PAY;      // kenarlar taşırılır (uzaktan bakınca komşu resim karışmasın)
+                    x.drawImage(i, u, v, a, 1, X - p, Y - p, a + 2 * p, p); x.drawImage(i, u, v + b - 1, a, 1, X - p, Y + b, a + 2 * p, p); x.drawImage(i, u, v, 1, b, X - p, Y, p, b); x.drawImage(i, u + a - 1, v, 1, b, X + a, Y, p, b); x.drawImage(i, u, v, a, b, X, Y, a, b); });
+                const t0 = M.map, t = new THREE.CanvasTexture(c), N = M.clone(); ['encoding', 'anisotropy', 'magFilter', 'minFilter', 'format', 'type'].forEach(k => { t[k] = t0[k]; }); N.map = t; if (bs) { N.bumpScale = bs; N.userData.puruz = new THREE.Vector2(PAKET_PURUZ * W / PB, PAKET_PURUZ * H / PB); paketPuruz(N); }
+                const k = x => Math.max(0, Math.min(1, x)); s.yer.forEach(([r, X, Y]) => r.o.forEach(([o, t]) => { const g = o.geometry.clone(), U = g.attributes.uv, rx = t.repeat.x, ry = t.repeat.y, ox = t.offset.x, oy = t.offset.y; for (let i = 0; i < U.count; i++) U.setXY(i, (X - r.a + k(U.getX(i) * rx + ox) * r.i.width) / W, 1 - (Y - r.b + (1 - k(U.getY(i) * ry + oy)) * r.i.height) / H); o.geometry = g; o.material = N; }));
+            });
+        });
+    }
     // Bina parçalarını sokak boyunca dilimlere birleştirir: resimsiz düz renkler köşe rengine çevrilir (az çizim, aynı görüntü)
     function sadeles(gruplar) {
+        paketle(gruplar);
         const K = new Map(), duz = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3(), cik = [];
         gruplar.forEach(g => { g.updateMatrixWorld(true); const dilim = g.userData.d || Math.floor((g.position.x + 200) / 45); g.traverse(o => { if (!o.isMesh) return; let M = o.material, r = null;
             if (M.type === 'MeshStandardMaterial' && !M.map && !M.bumpMap && !M.normalMap && !M.alphaMap && !M.transparent && !M.vertexColors && M.emissive.getHex() === 0) { const ei = M.envMapIntensity, eo = ei > 1 && ei < 2 ? 1.5 : ei > 2 && ei < 3 ? 2.4 : ei, a = [Math.round(M.roughness * 5) / 5, M.metalness, M.side, eo, M.fog].join(); if (!duz.has(a)) { const q = M.clone(); q.color.set(0xffffff); q.vertexColors = true; q.roughness = Math.round(M.roughness * 5) / 5; q.envMapIntensity = eo; duz.set(a, q); } r = M.color; M = duz.get(a); }
@@ -3882,7 +3912,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
             }
             const n0 = S_[0].length, n1 = n0 + S_[1].length; kay(o, yap(o, G, S_[0].concat(S_[1], S_[2]), [n0, n1, n1 + S_[2].length]));
         });
-        const U = new Set(UZAK.map(q => q[0])); INCE.forEach(q => { q.u = U.has(q.o); }); scene.updateMatrixWorld(true);
+        const U = new Set(UZAK.map(q => q[0])); INCE.forEach(q => { q.u = U.has(q.o); }); scene.updateMatrixWorld(true); INCE.forEach(q => { q.o.matrixAutoUpdate = false; });      // duran parçaların yeri her karede yeniden hesaplanmaz
     }
     // hepsi: gölgenin yenilendiği kare. Gölge resmi bütün ayrıntıyla çizilir, ekran yine uzaklığa göre (onBeforeRender gölge resmi bittikten sonra, ekran çiziminde çalışır)
     let inceTam = false; const inceBos = () => {};
@@ -4487,7 +4517,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
             menuAci += dt * 0.12; const o = yer(93, -(YH + 6.2)), r = 11 + dikey * 5, a = nokta(93).h + 0.55 + Math.sin(menuAci) * 0.5; kamYer.set(o.x + Math.cos(a) * r, o.y + 2.6, o.z + Math.sin(a) * r); kamBak.set(o.x, o.y + (dikey ? 0.4 : 1.5), o.z);
             camera.fov = temelFov - 12; camera.position.copy(kamYer); camera.lookAt(kamBak); camera.updateProjectionMatrix(); return;
         }
-        if (durum === 'bitti') { const t = Math.min(1, ortalikSure / 1.6), a = nokta(O.s).h + 0.4 + ortalikSure * 0.28, r = 7.5 + dikey * 3.5; kamYer.set(O.g.position.x + Math.sin(a) * r, O.g.position.y + 2.3, O.g.position.z - Math.cos(a) * r); camera.position.lerp(kamYer, 1 - Math.exp(-(1 + t * 3) * dt)); kamBak.lerp(O.g.position, 1 - Math.exp(-8 * dt)); camera.lookAt(kamBak.x, kamBak.y + 0.9, kamBak.z); camera.fov += (temelFov - camera.fov) * dt * 2; camera.updateProjectionMatrix(); return; }
+        if (durum === 'bitti') { const t = Math.min(1, ortalikSure / 1.6), a = nokta(O.s).h + 0.4 + ortalikSure * 0.28, r = 7.5 + dikey * 3.5; kamYer.set(O.g.position.x + Math.sin(a) * r, O.g.position.y + 2.3, O.g.position.z - Math.cos(a) * r); { const X = O.g.position, dx = camera.position.x - X.x, dz = camera.position.z - X.z, k = 1 - Math.exp(-(1 + t * 1.5) * dt), B = kameraGuncelle; if (!B.b || B.b.t > ortalikSure) B.b = { a: a - 0.4 + Math.PI + Math.max(-0.6, Math.min(0.6, Math.atan2(Math.sin(Math.atan2(dx, -dz) - a + 0.4 - Math.PI), Math.cos(Math.atan2(dx, -dz) - a + 0.4 - Math.PI)))), r: Math.max(5.5, Math.min(10, Math.hypot(dx, dz))) }; const b = B.b; b.t = ortalikSure; b.a += (a - b.a) * k; b.r += (r - b.r) * k; camera.position.set(X.x + Math.sin(b.a) * b.r, camera.position.y + (kamYer.y - camera.position.y) * k, X.z - Math.cos(b.a) * b.r); } kamBak.lerp(O.g.position, 1 - Math.exp(-8 * dt)); camera.lookAt(kamBak.x, kamBak.y + 0.9, kamBak.z); camera.fov += (temelFov - camera.fov) * dt * 2; camera.updateProjectionMatrix(); return; }
         const hh = Math.max(0, Math.min(1.25, (O.v - 14) / (AYAR.maxHiz - 14)));
         S.kamGeri += (Math.max(-0.8, Math.min(0.9, (O.ivm || 0) * 0.05)) + (O.turboAcik ? 0.9 : 0) - S.kamGeri) * (1 - Math.exp(-3 * dt));
         let geri = 7.6 + dikey * 3 + S.kamGeri - hh * 1.1; { const a = -Math.sin(kamH - nokta(O.s).h), yer2 = a > 0 ? 11 - O.x : 8 + O.x; if (kamH !== null && Math.abs(a) * geri > yer2) geri = Math.max(4, yer2 / Math.abs(a)); /* kamera binanın içine girmesin */ } const y = 3.15 + dikey * 1.5 - hh * 0.55;
