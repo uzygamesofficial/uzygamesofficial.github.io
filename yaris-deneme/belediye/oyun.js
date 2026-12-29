@@ -258,7 +258,8 @@
             }
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
-            this.ctx = new AudioCtx();
+            this.ctx = new AudioCtx({ latencyHint: 0.08 });
+            { const c = this.ctx, k = this.cikis = c.createBiquadFilter(), l = c.createDynamicsCompressor(); k.type = 'highpass'; k.frequency.value = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 90 : 25; k.Q.value = 0.7; l.threshold.value = -5; l.knee.value = 3; l.ratio.value = 14; l.attack.value = 0.002; l.release.value = 0.15; { const s = c.createGain(); s.gain.value = 0.72; k.connect(l); l.connect(s); s.connect(c.destination); } }
             this.motorSistemiKur();
             this.carpmaYukle();
         }
@@ -270,7 +271,7 @@
             this.masterEngineGain = ctx.createGain();
             this.masterEngineGain.gain.value = 0.0;
             this.motorKis = ctx.createGain();      // çarpma anında motor susar
-            this.masterEngineGain.connect(this.motorKis); this.motorKis.connect(ctx.destination);
+            this.masterEngineGain.connect(this.motorKis); this.motorKis.connect(this.cikis);
 
             // 1) 4 silindirli düzensiz ateşleme örneği (tık sesi olmayan döngü)
             const loopSure = 0.36;
@@ -303,7 +304,7 @@
             const fadeLen = Math.floor(sr * 0.008);
             for (let i = 0; i < fadeLen; i++) {
                 const w = i / fadeLen;
-                data[i] = data[i] * w + data[uzunluk - fadeLen + i] * (1 - w);
+                void w;      /* örnek zaten kendi içinde dönüyor; eski yumuşatma her turda tık sesi çıkarıyordu */
             }
 
             this.engineSource = ctx.createBufferSource();
@@ -341,7 +342,7 @@
             }
             this.windSource = ctx.createBufferSource();
             this.windSource.buffer = noiseBuf;
-            this.windSource.loop = true;
+            this.windSource.loop = true; { const F = Math.floor(sr * 0.05), N = nData.length; for (let i = 0; i < F; i++) { const w = i / F; nData[i] = nData[i] * w + nData[N - F + i] * (1 - w); } this.windSource.loopEnd = (N - F) / sr; }
             this.windFilter = ctx.createBiquadFilter();
             this.windFilter.type = 'bandpass';
             this.windFilter.frequency.value = 260;
@@ -370,7 +371,7 @@
             this.tireGain.gain.value = 0.0;
             this.tireSource.connect(this.tireFilter);
             this.tireFilter.connect(this.tireGain);
-            this.tireGain.connect(ctx.destination);
+            this.tireGain.connect(this.cikis);
             this.tireSource.start();
         }
         toggleMute() {
@@ -406,7 +407,7 @@
             g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
             src.connect(filt);
             filt.connect(g);
-            g.connect(this.ctx.destination);
+            g.connect(this.cikis);
             src.start(t);
         }
         motorCarpismaDarbesi() {
@@ -516,7 +517,7 @@
             g.gain.linearRampToValueAtTime(0.28, t + 0.05);
             g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
             osc.connect(g);
-            g.connect(this.ctx.destination);
+            g.connect(this.cikis);
             osc.start(t);
             osc.stop(t + 0.27);
         }
@@ -528,7 +529,7 @@
                 o.frequency.exponentialRampToValueAtTime(45, t + 0.07);
                 g.gain.setValueAtTime(0.10 + 0.08 * guc, t);
                 g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-                o.connect(g); g.connect(this.ctx.destination);
+                o.connect(g); g.connect(this.cikis);
                 o.start(t); o.stop(t + 0.1);
             });
         }
@@ -540,8 +541,8 @@
             f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.32);
             g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.28 * guc + 0.002, t + 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
             k.connect(f); f.connect(g);
-            if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = yon * 0.6; g.connect(p); p.connect(this.ctx.destination); }
-            else g.connect(this.ctx.destination);
+            if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = yon * 0.6; g.connect(p); p.connect(this.cikis); }
+            else g.connect(this.cikis);
             k.start(t, Math.random() * 0.5); k.stop(t + 0.4);
         }
         // Çarpma: gerçek kayıtlar (kaynak/ses, CC0). tur: sert (her temas), son (son can). yan: -1 sol, 1 sağ
@@ -549,7 +550,7 @@
             this.carpma = {};
             const ana = this.carpmaCikis = this.ctx.createDynamicsCompressor();
             ana.threshold.value = -6; ana.ratio.value = 6; ana.attack.value = 0.003; ana.release.value = 0.2;
-            ana.connect(this.ctx.destination);
+            ana.connect(this.cikis);
             for (const ad in CARPMA_SES) {
                 const h = atob(CARPMA_SES[ad]), b = new Uint8Array(h.length);
                 for (let i = 0; i < h.length; i++) b[i] = h.charCodeAt(i);
@@ -568,8 +569,8 @@
                 g.gain.setValueAtTime(AYAR.kornaDuzeyi * guc * 0.4, t); g.gain.linearRampToValueAtTime(AYAR.kornaDuzeyi * guc, t + 0.3); g.gain.linearRampToValueAtTime(0.001, t + 0.8);
             }
             k.connect(g);
-            if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, yan)); g.connect(p); p.connect(this.ctx.destination); }
-            else g.connect(this.ctx.destination);
+            if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, yan)); g.connect(p); p.connect(this.cikis); }
+            else g.connect(this.cikis);
             k.start(t);
         }
         carpismaSesi(tur = 'sert', guc = 1, yan = 0) {
@@ -843,7 +844,7 @@
             koy(suslu, yumusakKutu(0.2, 0.13, 0.1, 0.04), s * 0.98, 1.08, -0.72);                          // aynalar
             // Çamurluk boşluğu ve kavisli kenarı
             [-1.27, 1.27].forEach(z => {
-                koy('#17171B', new THREE.CylinderGeometry(0.43, 0.43, 0.05, 28), s * 0.943, 0.38, z, 0, 0, Math.PI / 2);
+                koy('#17171B', new THREE.CylinderGeometry(0.43, 0.43, 0.05, 28, 1, false, -0.2, Math.PI + 0.4), s * 0.943, 0.38, z, 0, 0, Math.PI / 2);
                 koy(A.renk, new THREE.TorusGeometry(0.455, A.spor ? 0.06 : 0.035, 8, 26, Math.PI), s * 0.95, 0.38, z, 0, Math.PI / 2, 0);
             });
         });
@@ -948,7 +949,7 @@
         playerBody = new THREE.Group();
         const golge = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.1), new THREE.MeshBasicMaterial({ map: golgeTex, transparent: true, depthWrite: false }));
         golge.rotation.x = -Math.PI / 2;
-        golge.position.y = 0.04;
+        golge.position.y = 0.02; Object.assign(golge.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
         playerGroup.add(golge, playerBody);
         scene.add(playerGroup);
         Object.keys(ARABALAR).forEach(k => { arabaHazir[k] = arabaYap(k); });
@@ -3867,7 +3868,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     // Her karede: tur değişince kısa kararma, başka turdaki araçlar gizli (aynı sokakta üst üste görünmesinler)
     let sonTur = 0;
     // Sisin (300 m) içinde kalan uzak binalar çizilmez
-    function uzakBak() { const y = O.s - turNo(O.s) * TB, a = Math.max(0, Math.min(1, (y - SG.hat + 40) / 90)); scene.fog.near = 80 + 80 * a; scene.fog.far = 300 + 600 * a;      /* köşeden sonra deniz ve Haydarpaşa açılır */ const p = duzNokta(O.s - turNo(O.s) * TB); UZAK.forEach(([o, x, z, r]) => { o.visible = Math.hypot(x - p.x, z - p.z) - r < scene.fog.far * 0.95; }); }
+    function uzakBak() { if (!uzakBak.n) uzakBak.n = camera.near; camera.near = durum === 'bitti' ? 2.6 : uzakBak.n;      /* bitişte kamera ağacın içine girince siyah leke çıkıyordu: 2,6 m'den yakını çizilmez (araba en az 3 m uzakta) */ const y = O.s - turNo(O.s) * TB, a = Math.max(0, Math.min(1, (y - SG.hat + 40) / 90)); scene.fog.near = 80 + 80 * a; scene.fog.far = 300 + 600 * a; if (durum === 'bitti') { const b = Math.min(1, ortalikSure / 0.7), U = window.BITUZAK || 260; scene.fog.near += (U * 0.35 - scene.fog.near) * b; scene.fog.far += (U - scene.fog.far) * b; }      /* bitiş kamerası geriye bakınca bütün mahalle çiziliyordu (745 çizim, yarışta 370): uzak sislenir */      /* köşeden sonra deniz ve Haydarpaşa açılır */ const p = duzNokta(O.s - turNo(O.s) * TB); UZAK.forEach(([o, x, z, r]) => { o.visible = Math.hypot(x - p.x, z - p.z) - r < scene.fog.far * 0.95; }); }
     const baskaTur = a => { const y = a.s - turNo(O.s) * TB; return y < -14 || y > TB + 70; };
     function turBak() { const t = turNo(O.s); if (t !== sonTur) { if (kamH !== null && t > 0) kamH += duzNokta(O.s - t * TB).h - duzNokta(O.s - sonTur * TB).h; if (Math.abs(t - sonTur) === 1) { const e = el('tur-karart'); e.classList.remove('vur'); void e.offsetWidth; e.classList.add('vur'); } sonTur = t; } golgeBak(); uzakBak(); inceBak(renderer.shadowMap.needsUpdate); Object.values(kemerler).forEach(k => { k.G.visible = k.tur === t; }); }
     // Hız çizgileri oyunun içinde çizilir (tarayıcı katmanı A54'te 43 kareye düşürüyordu, 27 Ara ölçümü)
@@ -3937,8 +3938,8 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         }
     }
     // Akıcılık ölçümü (yarış boyunca)
-    const olcum = { k: [], cizim: 0, ucgen: 0, adim: [] };
-    function olcumYaz() { const y = [...olcum.k].sort((a, b) => a - b); if (y.length < 30) return ''; const o = Math.round(y.length / y.reduce((a, b) => a + b, 0)), k = Math.round(1 / y[Math.floor(y.length * 0.95)]); return `Akıcılık: ortalama ${o}, en yavaş anlar ${k} kare. ${olcum.cizim} çizim, ${Math.round(olcum.ucgen / 1000)} bin üçgen, ekran katı ${renderer.getPixelRatio().toFixed(2)}, açılış ${Math.round(olcum.ac)} sn (${[...olcum.adim.map(t => t / 1000), olcum.ac].map((t, i, a) => ['sokak ', 'resim ', 'kart '][i] + Math.round(t - (i ? a[i - 1] : 0))).join(', ')}). `; }
+    const olcum = { k: [], b: [], cizim: 0, ucgen: 0, adim: [] };
+    function olcumYaz() { const y = [...olcum.k].sort((a, b) => a - b); if (y.length < 30) return ''; const o = Math.round(y.length / y.reduce((a, b) => a + b, 0)), k = Math.round(1 / y[Math.floor(y.length * 0.95)]); return `Akıcılık: ortalama ${o}, en yavaş anlar ${k} kare${olcum.b.length ? ', bitişte ' + Math.round(olcum.b.length / olcum.b.reduce((a, b) => a + b, 0)) : ''}. ${olcum.cizim} çizim, ${Math.round(olcum.ucgen / 1000)} bin üçgen, ekran katı ${renderer.getPixelRatio().toFixed(2)}, açılış ${Math.round(olcum.ac)} sn (${[...olcum.adim.map(t => t / 1000), olcum.ac].map((t, i, a) => ['sokak ', 'resim ', 'kart '][i] + Math.round(t - (i ? a[i - 1] : 0))).join(', ')}). `; }
     // GERİ VİTES + TAM DÖNÜŞ + TERS YÖN (27 Ara, kullanıcı). Normal sürüşten ayrı, düşük hız sürüşü: O.psi tam tur döner, O.v eksi olabilir.
     // U DÖNÜŞÜ (27 Ara, kullanıcı kaydı: ok basılıyken araba 19 derecede takılıyordu): düz giderken ok basılı tutulursa (yavaşken UYAV sn, orta hızda UORT sn) açı sınırı kalkar. U2'den hızlıda olmaz, yarışta şerit değiştirmeyi bozmasın.
     // Girer: dururken fren basılı (geri) ya da yavaşken yön + el freni. Çıkar: yön bırakılınca ve burun yola bakınca.
@@ -4031,7 +4032,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         if (rakipHazir[kim]) return rakipHazir[kim];
         const g = new THREE.Group(), body = new THREE.Group(); let tek = [], stop = [];
         g.add(body);
-        if (ARABALAR[kim]) { const H = arabaHazir[kim]; body.userData.H = H; tek = H.tekerler; stop = H.stoplar; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.1).rotateX(-Math.PI / 2), golgeMat); m.position.y = 0.04; g.add(m); }
+        if (ARABALAR[kim]) { const H = arabaHazir[kim]; body.userData.H = H; tek = H.tekerler; stop = H.stoplar; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.1).rotateX(-Math.PI / 2), golgeMat); m.position.y = 0.02; g.add(m); }
         else { const a = trafikAraciOlustur(kim === 'taksici' ? 'taksi' : 'suv'); if (kim === 'taksici') { a.body.children[0].geometry = govdeAl('taksi', '#F5B70F'); } else a.body.children[0].geometry = govdeAl('suv', '#4F9BB5'); body.add(a.mesh); stop = [a.stopMat]; }
         const e = isimEtiketi(...KISILER[kim]); g.add(e); g.rotation.order = 'YXZ'; scene.add(g);
         return rakipHazir[kim] = { g, body, tek, stop, e };
@@ -4057,7 +4058,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
             return { kim: k, ...m, s: BASLA - 2 - Math.floor(q / 2) * 7.5 - (q % 2) * 2.5, x: q % 2 ? 2.4 : -2.4, v: 0, vx: 0, w: 1.8, l: 4.4, huy: HUY[k], serit: rastgele(-0.8, 0.8), gec: rastgele(0.05, 0.4), hataT: 0, hataBek: rastgele(6, 16), hedefX: 0, burun: 0, onde: true };
         });
         Object.assign(O, { kim: seciliAraba, s: BASLA - 2 - 10, x: 2.4, v: 0, vx: 0, burun: 0, dr: null, drEl: 0, drSay: 0, turbo: 40, turboAcik: false, drift: 0, driftSure: 0, driftYon: 0, r: 0, ax: 0, ay: 0, kayAr: 0, kayOn: 0, del: 0, itis: 0, psi: 0, ile: 0, yan: 0, kenarda: 0, carpma: 0, duvar: 0, makas: 0, enDrift: 0, bitti: 0, tepe: 0, topla: 0, elBek: 0, elOnce: false, karisik: false, virajda: null, odul: 0, temiz: 0, yuk: 0, turboDolu: 0, turboBasti: false }); bosSure = 0; kayit = [];
-        Object.keys(S).forEach(k => { S[k] = 0; }); Object.assign(olcum, { k: [], cizim: 0, ucgen: 0 }); sonTur = 0;
+        Object.keys(S).forEach(k => { S[k] = 0; }); Object.assign(olcum, { k: [], b: [], cizim: 0, ucgen: 0 }); sonTur = 0;
         const seritler = [3.7, -3.7, 0, 3.7, 0, -3.7, 3.7, -3.7, 3.7, 0, -3.7, 3.7, 0];
         trafikler.forEach((a, i) => { a.s = 190 + i * 108 + rastgele(-22, 22); a.x = a.x0 = seritler[i] + rastgele(-0.2, 0.2); a.vx = 0; a.v = a.baz = 8 + i * 0.27 + rastgele(0, 0.25); a.burun = 0; a.enYakin = 99; a.gecildi = false; a.g.visible = true; });
         if (alan) { rakipler.forEach(r => { r.g.visible = false; }); trafikler.forEach(r => { r.g.visible = false; }); rakipler = []; O.x = 0; O.s = ALAN.s0; const p = alanNokta(20); Object.assign(ALAN, { x: p.x + ALAN.AX, z: p.z, h: p.h }); rotaBul(); dubaDiz(); }
@@ -4105,7 +4106,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     }
     function trafikYuru(a, dt) {
         if (!a.g.visible) return;
-        const e = onEngel(a, 14, a.x), ist = e && e.b.trafik ? Math.min(a.baz, e.b.v) : a.baz;
+        const e = onEngel(a, 14, a.x); let ist = e && e.b.trafik ? Math.min(a.baz, e.b.v) : a.baz; if (O.bitti && a.s < O.s) ist = Math.max(0, Math.min(ist, ((a.s < BITIS - 10 ? BITIS - 10 : O.s - 16) - a.s) * 0.5));
         a.v += Math.max(-9, Math.min(3, (Math.min(ist, dizi(VIR, a.s) * 0.8) - a.v) * 1.6)) * dt;
         a.vx += ((a.x0 - a.x) * 0.9 - a.vx) * (1 - Math.exp(-3 * dt)); a.x += a.vx * dt; a.x = Math.max(-Y.kenar + 0.2, Math.min(Y.kenar - 0.2, a.x));
         a.burun += (Math.atan2(a.vx, 8) * 0.5 - a.burun) * (1 - Math.exp(-6 * dt));
@@ -4449,7 +4450,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     }
     // Bitişten sonra oyuncunun arabası kendi kendine yavaşlar
     function bitisSurusu(dt) {
-        const ist = Math.max(0, Math.min(O.v, (BITIS + 95 - O.bitti * 13 - O.s) * 0.7)); O.v = Math.max(ist, O.v - 12 * dt);
+        const on = onEngel(O, 30, O.x), ist = Math.max(0, Math.min(O.v, (BITIS + 95 - O.bitti * 13 - O.s) * 0.7, on ? on.b.v + (on.d - 5) * 0.9 : 99)); O.v = Math.max(ist, O.v - 12 * dt);
         O.vx = (dizi(CIZGI, O.s + 8) - O.x) * 1.2 * Math.min(1, O.v / 10); O.x += O.vx * dt; O.s += O.v * dt; O.burun *= Math.exp(-4 * dt); S.direksiyon = 0; O.drift = 0; O.psi = 0; O.turboAcik = false; S.yatma *= Math.exp(-5 * dt); S.egim *= Math.exp(-5 * dt); S.zipla = 0;
         playerBody.rotation.set(S.egim, 0, S.yatma); playerBody.position.y = 0; playerWheels.forEach(w => { w.rotation.x -= O.v * dt / 0.38; w.rotation.y = 0; }); ses.motorGuncelle(O.v, true, false, true, -5, 0, false);
     }
@@ -4477,7 +4478,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
             sonSira = si;
         } else if (sure <= 2.5) sonSira = si;
     }
-    function bip(f, sn = 0.16) { if (!ses.ctx || ses.muted) return; const t = ses.ctx.currentTime, o = ses.ctx.createOscillator(), g = ses.ctx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + sn); o.connect(g); g.connect(ses.ctx.destination); o.start(t); o.stop(t + sn); }
+    function bip(f, sn = 0.16) { if (!ses.ctx || ses.muted) return; const t = ses.ctx.currentTime, o = ses.ctx.createOscillator(), g = ses.ctx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + sn); o.connect(g); g.connect(ses.cikis); o.start(t); o.stop(t + sn); }
 
     // ---------------------------------------------------------------- Kamera
     // Turbo alevi: egzoz ucundan arkaya uzanan, titreyen alev (playerGroup'a bağlı, arabayla döner)
@@ -4613,7 +4614,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     }
     function dongu(z) {
         requestAnimationFrame(dongu); const ham = (z - sonZaman) / 1000 || 0.016, dt = Math.min(0.05, ham); sonZaman = z; kareHiz += (1 / Math.max(0.004, ham) - kareHiz) * 0.05; if (mola) return;
-        if (ham < 0.5 && durum === 'yaris') olcum.k.push(ham); if (ham < 0.2 && durum === 'yaris') { kareT += ham; if (++kareN >= 90) { const pr = renderer.getPixelRatio(); if (kareT / kareN > 0.0187 && pr > 1.2) renderer.setPixelRatio(Math.max(1.2, pr - 0.2)); kareT = kareN = 0; } }
+        if (ham < 0.5 && durum === 'yaris') olcum.k.push(ham); if (ham < 0.5 && durum === 'bitti' && ortalikSure < 2.6) olcum.b.push(ham); if (ham < 0.2 && durum === 'yaris') { kareT += ham; if (++kareN >= 90) { const pr = renderer.getPixelRatio(); if (kareT / kareN > 0.0187 && pr > 1.2) renderer.setPixelRatio(Math.max(1.2, pr - 0.2)); kareT = kareN = 0; } }
         const n = dt > 0.022 ? 2 : 1; for (let i = 0; i < n; i++) adim(dt / n);
         if (durum === 'bitti') { const o = ortalikSure; ortalikSure += dt; if (o < 2.6 && ortalikSure >= 2.6) sonucGoster(); }
         ciz(dt);
@@ -4683,7 +4684,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         camera = new THREE.PerspectiveCamera(58, 1, 0.3, 1000);
         renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; el('oyun').prepend(renderer.domElement);
         
-        golgeTex = golgeDokusuOlustur(); golgeMat = new THREE.MeshBasicMaterial({ map: golgeTex, transparent: true, depthWrite: false });
+        golgeTex = golgeDokusuOlustur(); golgeMat = new THREE.MeshBasicMaterial({ map: golgeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
         kamerayiAyarla(); dunyaKur(); oyuncuArabasiOlustur(); carpismaKur(); yarisKur(); alanKur(); haritaKur(); surusSec(4); menuyeDon();
         await onYukle(); olcum.ac = performance.now() / 1000; document.body.classList.add('hazir'); sonZaman = performance.now(); requestAnimationFrame(dongu);
         if (location.hash === '#dene') window.D = { TEL, OTO, telAyar, alanDizi, alanNokta, ABOY, tel: () => ({ yon: dokunmatikYon, pedal, gazPed, gaz: telGaz(), fren: dokunmatikFren }), O, S, tuslar, adim, ciz, dizi, CIZGI, DR, get VIR() { return VIR; }, egri, get SUR() { return [0, SD, SV, SUR, SD][mod]; }, surus: surusSec, ALAN, alanda: a => { alan = a; }, donusHizi, kayitAl: () => kayit, dok: (y, p) => { dokunmatikAktif = true; dokunmatikYon = y; pedal = !!p; }, renderer, camera, scene, nokta, yarisaBasla, AYAR, Y, hizProfili, YUM, kisi: k => arabaSec(k), al: () => ({ durum, sure, rakipler, trafikler, sira: siraBul() }), git: (s, x = 0, v = 0) => { O.s = s; O.x = x; O.v = v; O.dr = null; O.vx = O.psi = O.r = O.ax = O.ay = O.driftYon = O.drift = 0; kamX = x * 0.86; kamH = null; }, sonuc: sonucGoster, dur: d => { mola = d; }, oy: d => { ortalikSure = d; } };
