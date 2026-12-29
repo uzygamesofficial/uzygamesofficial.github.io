@@ -4110,8 +4110,15 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     // Yolun sonundaki balya duvarı: rakip ve trafik içine giremez
     function duvarDur(a) { if (a.s > SG.duvar - 3.5) { a.s = SG.duvar - 3.5; a.v = 0; } }
     // VİRAJ OKU (29 Ara, kullanıcı B'yi seçti): virajın başında, yolun üstünde havada duran sade parlak ok. [viraj başı (m), yön: 1 sağ, -1 sol]. Yol değişince yerler `viraj_bul.js` ile yeniden çıkarılır.
-    const VOK = [[765, 1], [1225, -1], [1400, -1], [1480, 1], [1550, -1], [1605, 1], [1690, -1], [1895, 1]], VOKUZAK = 110, vok = {};
+    const VOK = [[765, 1], [1225, -1], [1400, -1], [1480, 1], [1550, -1], [1605, 1], [1690, -1], [1895, 1]], VOKUZAK = 110, vok = {}, VOKYER = true, vokYer = [];      // VOKYER: true yola boyalı (A), false havada (B)
     function virajOkuKur() {
+        if (VOKYER) {
+            const M = {}; [1, -1].forEach(yon => { const c = document.createElement('canvas'), x = c.getContext('2d'), m = a => 128 + a * yon; c.width = 256; c.height = 512; x.shadowColor = '#ffcf5a'; x.shadowBlur = 14; x.strokeStyle = x.fillStyle = '#FFF0C2'; x.lineWidth = 50; x.lineJoin = 'round'; x.beginPath(); x.moveTo(m(-55), 495); x.lineTo(m(-55), 250); x.quadraticCurveTo(m(-55), 130, m(15), 130); x.stroke(); x.beginPath(); x.moveTo(m(8), 22); x.lineTo(m(112), 130); x.lineTo(m(8), 238); x.fill(); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; M[yon] = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, toneMapped: false }); });
+            const q = (s, e) => { const a = duzNokta(s), b = duzNokta(s + 1), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); return [a.x - dz / l * e, a.y + 0.05, a.z + dx / l * e]; };
+            VOK.forEach(([v, yon]) => { const P = [], U = [], B = 12, E = 2.1, N = 6; [70, 44, 18].forEach(g => { for (let i = 0; i < N; i++) { const s = v - g + i * B / N, r = v - g + (i + 1) * B / N, k = i / N, n = (i + 1) / N; [[s, -E, 0, k], [s, E, 1, k], [r, E, 1, n], [s, -E, 0, k], [r, E, 1, n], [r, -E, 0, n]].forEach(([y, e, u, w]) => { P.push(...q(y, e)); U.push(u, w); }); } });
+                const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); const o = new THREE.Mesh(ge, M[yon]); scene.add(o); vokYer.push(o); });
+            return;
+        }
         [1, -1].forEach(yon => {
             const c0 = document.createElement('canvas'), w = c0.width = 768, h = c0.height = 256, x = c0.getContext('2d'); x.shadowColor = '#ffb84a'; x.shadowBlur = 22; x.fillStyle = '#FFE9A8'; for (let k = 0; k < 3; k++) { const c = w * (0.2 + 0.3 * (yon > 0 ? k : 2 - k)), g = 77, u = 82, e = 65; x.globalAlpha = 0.55 + 0.225 * k; x.beginPath(); [[-g, -u], [-g + e, -u], [g, 0], [-g + e, u], [-g, u], [g - e, 0]].forEach(([a, b], i) => i ? x.lineTo(c + a * yon, h / 2 + b) : x.moveTo(c + a * yon, h / 2 + b)); x.fill(); }
             const t = new THREE.CanvasTexture(c0); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
@@ -4119,6 +4126,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         });
     }
     function virajOkuBak() {
+        if (VOKYER) { const y = O.s - turNo(O.s) * TB; vokYer.forEach((o, i) => { o.visible = y > VOK[i][0] - 230 && y < VOK[i][0] + 15; }); return; }
         const y = O.s - turNo(O.s) * TB, v = durum === 'yaris' || durum === 'say' ? VOK.find(a => a[0] > y + 3) : null, d = v ? v[0] - y : 1e9;
         [1, -1].forEach(q => { vok[q].visible = !!v && v[1] === q && d < VOKUZAK; }); if (d >= VOKUZAK) return;
         const o = vok[v[1]], p = duzNokta(v[0]), b = Math.max(1, d / 40);      // uzakta da okunsun diye 40 m'den ötede boyu sabit görünür
