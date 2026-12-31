@@ -4727,6 +4727,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         c.updateProjectionMatrix(); g.updateMatrixWorld(); g.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true;
     }
     const sgH = SG.yol.map((p, i) => { const a = SG.yol[Math.max(0, i - 2)], b = SG.yol[Math.min(SG.yol.length - 1, i + 2)]; return Math.atan2(b[0] - a[0], -(b[1] - a[1])); });
+    for (let i = 1; i < sgH.length; i++) sgH[i] = sgH[i - 1] + Math.atan2(Math.sin(sgH[i] - sgH[i - 1]), Math.cos(sgH[i] - sgH[i - 1]));      // yön -180'den +180'e atlamasın: 2037. metrede araba yola ters dönüp duruyordu (31 Ara)
     // Rakipler ve direksiyon yardımı yolun eğriliğini sadece Rıhtım virajından sonra bilir (öncesi ayarlandığı gibi kalır)
     PK.egr.forEach((_, i) => { const s = i * PK.a, f = Math.round(s - SG.s0); if (s < SG.vir - 40 || f + 4 >= sgH.length) return; PK.egr[i] = Math.atan2(Math.sin(sgH[f + 4] - sgH[f - 4]), Math.cos(sgH[f + 4] - sgH[f - 4])) / 8; });
     // Yeni parça (bina11-16) sayfa ekseninde 800 -> 600 arası 16 cm yükselir: Boğa'da eski sokağın kaldırımıyla aynı hizaya gelir
@@ -4920,7 +4921,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         const N = INCE.length, B = Math.ceil(N / 8), k = Math.max(0, Math.min(GOR_T.adim - 1, Math.round(y / GOR_T.a))) * B; for (let i = 0; i < N; i++) if (!(gorB[k + (i >> 3)] & (1 << (i & 7)))) INCE[i].o.visible = false;
     }
     // Sürüş sınırı: Karakolu'ndan (SG.ken0) sonra her metrede ayrı [sol, sağ]
-    const yanSinir = (s, x) => { const k = Math.floor(s - turNo(s) * TB - SG.ken0); return k < 0 ? (x > 0 ? sagSinir(s) : YH - 0.95) : SG.ken[Math.min(SG.ken.length - 1, k)][x > 0 ? 1 : 0]; };
+    const yanSinir = (s, x) => { const f = s - turNo(s) * TB - SG.ken0, k = Math.floor(f), n = SG.ken.length - 1, y = x > 0 ? 1 : 0; if (k < 0) return y ? sagSinir(s) : YH - 0.95; const a = SG.ken[Math.min(n, k)][y], b = SG.ken[Math.min(n, k + 1)][y]; return a + (b - a) * (f - k); };      // metre arası yumuşak geçer (basamak titretiyordu)
     const aracKenar = (a, x) => { const s = a.s - turNo(a.s) * TB; return s < SG.ken0 ? YH - 0.95 - (a.trafik ? 0.2 : 0) : Math.max(0.5, yanSinir(a.s, x) - (a.trafik ? Math.max(0, a.w / 2 - 0.9) : 0)); };
     // Dar sokak köşesi: kamera binanın köşesini kesip arabayı kapatıyordu. Kamera yolun içine, köşenin dışına doğru kayar, köşede biraz yaklaşır ve hep arabaya bakar
     let darX = 0, darZ = 0;
@@ -5510,7 +5511,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         rakipler.forEach(r => { if (sure > r.gec) rakipGuncelle(r, dt); }); if (!alan) trafikler.forEach(t => trafikYuru(t, dt)); else dubaYuru(dt);
         if (durum === 'yaris') { const k0 = Y.kenar; Y.kenar = yanSinir(O.s, O.x); oyuncuGuncelle(dt); Y.kenar = k0; parkCarp(dt); tersBak(dt); kayitYaz(dt); } else bitisSurusu(dt);
         for (let i = 0; i < araclar.length; i++) if (araclar[i].g.visible) for (let j = i + 1; j < araclar.length; j++) if (araclar[j].g.visible && Math.abs(araclar[i].s - araclar[j].s) < 11) carpis(araclar[i], araclar[j], dt); ayir();
-        araclar.forEach(a => { const Kx = a === O ? yanSinir(O.s, O.x) : aracKenar(a, a.x); if (Math.abs(a.x) > Kx) a.x = Math.sign(a.x) * Y.kenar; });
+        araclar.forEach(a => { const Kx = a === O ? yanSinir(O.s, O.x) : aracKenar(a, a.x); if (Math.abs(a.x) > Kx) a.x = Math.sign(a.x) * Kx; });
         const si = siraBul();
         if (durum === 'yaris' && si !== sonSira && sure > 2.5) {
             const yakin = rakipler.filter(r => !r.bitti).sort((a, b) => Math.abs(a.s - O.s) - Math.abs(b.s - O.s))[0];
