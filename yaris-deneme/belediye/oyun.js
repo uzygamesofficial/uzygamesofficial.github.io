@@ -5087,7 +5087,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         g.rotation.y = -p.h - (a.burun || 0) - (a.ben ? 0 : egri(a.s) * 2); g.rotation.x = Math.atan(p.e);
     }
     function yarisKur() {
-        for (let i = 0; i < 13; i++) { const a = trafikAraciOlustur(['sedan', 'minibus', 'taksi', 'suv', 'otobus', 'kucuk', 'karpuzcu'][i % 7]); a.g = a.mesh; a.g.rotation.order = 'YXZ'; a.trafik = true; a.g.visible = false; scene.add(a.g); trafikler.push(a); }
+        for (let i = 0; i < 0; i++) { const a = trafikAraciOlustur(['sedan', 'minibus', 'taksi', 'suv', 'otobus', 'kucuk', 'karpuzcu'][i % 7]); a.g = a.mesh; a.g.rotation.order = 'YXZ'; a.trafik = true; a.g.visible = false; scene.add(a.g); trafikler.push(a); }
         O.g = playerGroup; playerGroup.rotation.order = 'YXZ';
         efGrup = new THREE.Group(); efGrup.add(kivMesh, parlama); duman.forEach(d => efGrup.add(d.s)); scene.add(efGrup); alevKur();
     }
