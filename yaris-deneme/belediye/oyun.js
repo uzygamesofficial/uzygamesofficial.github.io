@@ -5708,7 +5708,15 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         const golge = renderer.shadowMap.enabled; camera.updateMatrixWorld(); renderer.setViewport(0, 0, 8, 8); gor.forEach((_, o) => { if (o.isLight) return; o.visible = true; o.frustumCulled = false; }); cizilen.forEach(o => o.layers.set(5));
         const PR = 40; for (let i = 0; i < cizilen.length; i += PR) { const g = cizilen.slice(i, i + PR); g.forEach(o => o.layers.set(0)); renderer.shadowMap.needsUpdate = golge; renderer.render(scene, camera); g.forEach(o => o.layers.set(5)); n += g.length; yaz2(); await bek(); }
         gor.forEach(([v, f, l], o) => { o.visible = v; o.frustumCulled = f; o.layers.mask = l; }); const b = renderer.getSize(new THREE.Vector2()); renderer.setViewport(0, 0, b.x, b.y); renderer.shadowMap.needsUpdate = true; INCE.forEach(q => { q.s = -1; }); menuyeDon(); golgeBak(true);
-        cizilen.length = 0;
+        cizilen.length = 0; await isin(bek); golgeBak(true);
+    }
+    // Isınma (1 Oca): yarış kodu yükleme ekranının arkasında ~5 sn'lik yarış kadar çalıştırılır. Kalkışta ilk 1,6 sn kod soğuk olduğu için kare başına 17-27 ms sürüyordu (sonra 10), oyun 30 kareye düşüyordu. Ses açılmaz, kayıt/rekor yazılmaz.
+    async function isin(bek) {
+        if (/isinma=0/.test(location.search)) return; const t0 = performance.now(); ses.baslat = () => {};
+        try {
+            yarisaBasla(); sayac = 0.3; tuslar.gaz = true;
+            for (let i = 0; i < 320; i++) { const h = -O.x * 0.12 - O.psi * 2 + egri(O.s + O.v * 0.15) * 14; tuslar.sol = h < -0.12; tuslar.sag = h > 0.12; adim(1 / 60); if (i % 4 === 0) ciz(1 / 60); if (i % 16 === 0) await bek(); if (performance.now() - t0 > 4000) break; }
+        } finally { delete ses.baslat; kontrolleriBirak(); menuyeDon(); olcum.cizim = olcum.ucgen = 0; window.ISINMA = Math.round(performance.now() - t0); }
     }
     function dongu(z) {
         requestAnimationFrame(dongu); const ham = (z - sonZaman) / 1000 || 0.016, dt = Math.min(0.05, ham); sonZaman = z; kareHiz += (1 / Math.max(0.004, ham) - kareHiz) * 0.05; if (mola) return; const isBas = performance.now(); if (durum === 'yaris') { enUzun = Math.max(enUzun, ham); if (ham > donma[0]) donma = [ham, O.s]; }
