@@ -5870,6 +5870,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
     }
     const kameraYumusak = { x: 0, y: 0, z: 0 };
     function kameraGuncelle(dt) {
+        if (UCUS.acik) return UCUS.kamera(dt);
         if (durum === 'menu') {
             menuAci += dt * 0.12; const o = yer(93, -(YH + 6.2)), r = 11 + dikey * 5, a = nokta(93).h + 0.55 + Math.sin(menuAci) * 0.5; kamYer.set(o.x + Math.cos(a) * r, o.y + 2.6, o.z + Math.sin(a) * r); kamBak.set(o.x, o.y + (dikey ? 0.4 : 1.5), o.z);
             camera.fov = temelFov - 12; camera.position.copy(kamYer); camera.lookAt(kamBak); camera.updateProjectionMatrix(); return;
@@ -5980,8 +5981,47 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
             for (let i = 0; i < 320; i++) { const h = -O.x * 0.12 - O.psi * 2 + egri(O.s + O.v * 0.15) * 14; tuslar.sol = h < -0.12; tuslar.sag = h > 0.12; adim(1 / 60); if (i % 4 === 0) ciz(1 / 60); if (i % 16 === 0) await bek(); if (performance.now() - t0 > 4000) break; }
         } finally { delete ses.baslat; kontrolleriBirak(); menuyeDon(); olcum.cizim = olcum.ucgen = 0; window.ISINMA = Math.round(performance.now() - t0); }
     }
+    // UÇUŞ MODU (2 Oca, kullanıcı): adresin sonunda #ucus varsa yarış yerine serbest kamera açılır; eksik yerleri bulmak için. Araba, seyirci, kemer, ok çizilmez.
+    // Oyun metresi (O.s) kameraya en yakın yol noktasıdır: uzak bina, gölge ve sis ona göre açılır.
+    const UCUS = { acik: false, x: 0, y: 2.2, z: 0, yon: 0, egim: 0, s: 60, hiz: 14, t: {}, parmak: {} };
+    UCUS.kur = () => {
+        yarisaBasla(); durum = 'yaris'; window.GORKAPA = 1; UCUS.acik = true; document.body.classList.add('ucus');
+        const gizle = o => o.traverse(q => q.layers.set(9)); araclar.forEach(a => gizle(a.g)); seyirciler.forEach(q => gizle(q[0])); Object.values(kemerler).forEach(k => gizle(k.G)); Object.values(vok).forEach(gizle); gizle(efGrup);
+        scene.traverse(o => { if (o.isMesh && o.material === BOYA_MAT || o.userData.ucusGizle) o.layers.set(9); });      // park etmiş arabalar
+        const d = document.createElement('div'); d.id = 'ucus'; d.innerHTML = `<style>body.ucus>*:not(#oyun):not(#ucus){display:none!important}#ucus{position:fixed;inset:0;z-index:300;touch-action:none;user-select:none;-webkit-user-select:none;font:700 15px Barlow,sans-serif;color:#fff}
+#ucus .bilgi{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(20,26,44,.85);padding:6px 14px;border-radius:8px;white-space:nowrap;text-align:center}#ucus .bilgi b{font-size:21px;font-weight:800}#ucus small{display:block;font-weight:500;font-size:12px}
+#ucus button{position:absolute;min-width:64px;height:52px;border:0;border-radius:10px;background:rgba(20,26,44,.72);color:#fff;font:700 14px Barlow,sans-serif;touch-action:none}#ucus button:active{background:#C8102E}
+#ucus .kol{position:absolute;left:28px;bottom:28px;width:124px;height:124px;border-radius:50%;background:rgba(20,26,44,.4);border:2px solid rgba(255,255,255,.55);box-sizing:border-box;pointer-events:none}#ucus .kol i{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.8)}</style>
+<div class="bilgi"><b></b><small></small></div><div class="kol"><i></i></div>
+<button data-t="yuk" style="right:18px;bottom:88px">Yüksel</button><button data-t="alc" style="right:18px;bottom:26px">Alçal</button>
+<button data-g="-100" style="left:12px;top:8px">100 m geri</button><button data-g="100" style="right:12px;top:8px">100 m ileri</button><button data-g="0" style="right:12px;top:68px">Yola dön</button>`;
+        document.body.append(d); UCUS.b = d.querySelector('b'); UCUS.k = d.querySelector('small'); UCUS.top = d.querySelector('i');
+        d.querySelectorAll('[data-t]').forEach(b => { b.onpointerdown = e => { e.stopPropagation(); b.setPointerCapture(e.pointerId); UCUS.t[b.dataset.t] = 1; }; b.onpointerup = b.onpointercancel = () => { UCUS.t[b.dataset.t] = 0; }; });
+        d.querySelectorAll('[data-g]').forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = () => UCUS.git(UCUS.s + +b.dataset.g); });
+        const P = UCUS.parmak;      // sol alt çeyrek: gez, kalan her yer: bak
+        d.onpointerdown = e => { const gez = e.pointerType !== 'mouse' && e.clientX < innerWidth * .4 && !Object.values(P).some(p => p.gez); P[e.pointerId] = { gez, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; d.setPointerCapture(e.pointerId); };
+        d.onpointermove = e => { const p = P[e.pointerId]; if (!p) return; if (!p.gez) { const k = 2.6 / innerHeight; UCUS.yon += (p.x - e.clientX) * -k; UCUS.egim = Math.max(-1.5, Math.min(1.2, UCUS.egim + (p.y - e.clientY) * -k * -1)); } p.x = e.clientX; p.y = e.clientY; };
+        d.onpointerup = d.onpointercancel = e => { delete P[e.pointerId]; };
+        d.onwheel = e => { UCUS.hiz = Math.max(4, Math.min(80, UCUS.hiz * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); };
+        const T = { KeyW: 'il', ArrowUp: 'il', KeyS: 'ge', ArrowDown: 'ge', KeyA: 'so', KeyD: 'sa', ArrowLeft: 'ds', ArrowRight: 'dg', KeyE: 'yuk', Space: 'yuk', KeyQ: 'alc', ShiftLeft: 'kos' };
+        addEventListener('keydown', e => { if (T[e.code]) { UCUS.t[T[e.code]] = 1; e.preventDefault(); e.stopImmediatePropagation(); } }, true); addEventListener('keyup', e => { if (T[e.code]) { UCUS.t[T[e.code]] = 0; e.stopImmediatePropagation(); } }, true); addEventListener('blur', () => { UCUS.t = {}; });
+        UCUS.git(60);
+    };
+    UCUS.git = s => { UCUS.s = Math.max(2, Math.min(SG.bitis + 20, s)); const p = duzNokta(UCUS.s); Object.assign(UCUS, { x: p.x, y: p.y + 2.2, z: p.z, yon: p.h, egim: 0 }); };
+    UCUS.kamera = dt => {
+        const t = UCUS.t, p = Object.values(UCUS.parmak).find(p => p.gez); let a = (t.il || 0) - (t.ge || 0), b = (t.sa || 0) - (t.so || 0), kx = 0, ky = 0;
+        if (p) { kx = (p.x - p.x0) / 55; ky = (p.y - p.y0) / 55; const l = Math.hypot(kx, ky); if (l > 1) { kx /= l; ky /= l; } a -= ky; b += kx; } UCUS.top.style.transform = `translate(${kx * 38}px,${ky * 38}px)`;
+        UCUS.yon += ((t.dg || 0) - (t.ds || 0)) * 1.5 * dt; const v = UCUS.hiz * (t.kos ? 3 : 1) * Math.max(1, UCUS.y / 15) * dt, S = Math.sin(UCUS.yon), C = Math.cos(UCUS.yon);      // yükseldikçe hızlanır
+        UCUS.x += (S * a + C * b) * v; UCUS.z += (-C * a + S * b) * v; UCUS.y = Math.max(-1.5, Math.min(150, UCUS.y + ((t.yuk || 0) - (t.alc || 0)) * v * .6));
+        let en = 1e9, s = UCUS.s, f = (i, d) => { const q = duzNokta(i), e = Math.hypot(q.x - UCUS.x, q.z - UCUS.z) + d; if (e < en) { en = e; s = i; } }; for (let i = Math.max(1, UCUS.s - 60); i < Math.min(SG.bitis + 20, UCUS.s + 60); i++) f(i, 0); if (en > 25) for (let i = 1; i < SG.bitis + 20; i += 4) f(i, 8);      // yol kendine yaklaştığında metre zıplamasın
+        UCUS.s = O.s = s; const q = duzNokta(s), yan = (UCUS.x - q.x) * Math.cos(q.h) + (UCUS.z - q.z) * Math.sin(q.h);
+        camera.near = .2; camera.fov = temelFov + 4; camera.position.set(UCUS.x, UCUS.y, UCUS.z); const e = Math.cos(UCUS.egim); camera.lookAt(UCUS.x + S * e, UCUS.y + Math.sin(UCUS.egim), UCUS.z - C * e); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+        const der = Math.round((((UCUS.yon - q.h) * 180 / Math.PI) % 360 + 540) % 360 - 180), yz = Math.round(s) + '. metre'; if (UCUS.b.textContent !== yz) UCUS.b.textContent = yz;
+        UCUS.k.textContent = `yolun ${Math.abs(yan) < 1 ? 'ortası' : Math.round(Math.abs(yan)) + ' m ' + (yan > 0 ? 'sağı' : 'solu')}, yükseklik ${Math.max(0, UCUS.y - q.y).toFixed(0)} m, bakış ${Math.abs(der) < 10 ? 'ileri' : Math.abs(der) > 170 ? 'geri' : Math.abs(der) + '° ' + (der > 0 ? 'sağa' : 'sola')}`;
+    };
+    UCUS.kare = dt => { ciz(dt); };
     function dongu(z) {
-        requestAnimationFrame(dongu); const ham = (z - sonZaman) / 1000 || 0.016, dt = Math.min(0.05, ham); sonZaman = z; kareHiz += (1 / Math.max(0.004, ham) - kareHiz) * 0.05; if (mola) return; const isBas = performance.now(); if (durum === 'yaris') { enUzun = Math.max(enUzun, ham); if (ham > donma[0]) donma = [ham, O.s]; }
+        requestAnimationFrame(dongu); const ham = (z - sonZaman) / 1000 || 0.016, dt = Math.min(0.05, ham); sonZaman = z; kareHiz += (1 / Math.max(0.004, ham) - kareHiz) * 0.05; if (UCUS.acik) return UCUS.kare(dt); if (mola) return; const isBas = performance.now(); if (durum === 'yaris') { enUzun = Math.max(enUzun, ham); if (ham > donma[0]) donma = [ham, O.s]; }
         if (ham < 0.5 && durum === 'yaris') olcum.k.push(ham); if (ham < 0.5 && durum === 'bitti' && ortalikSure < 2.6) olcum.b.push(ham); if (ham < 0.2 && durum === 'yaris') { kareT += ham; if (++kareN >= 90) { const pr = renderer.getPixelRatio(); if (kareT / kareN > 0.0187 && pr > 1.2) renderer.setPixelRatio(Math.max(1.2, pr - 0.2)); kareT = kareN = 0; } }
         const n = dt > 0.022 ? 2 : 1; for (let i = 0; i < n; i++) adim(dt / n);
         if (durum === 'bitti') { const o = ortalikSure; ortalikSure += dt; if (o < 2.6 && ortalikSure >= 2.6) sonucGoster(); }
@@ -6061,6 +6101,7 @@ for (let i = 0; i < 9; i++) { const t = i / 8 * 3.99, n = Math.floor(t), [a, b] 
         golgeTex = golgeDokusuOlustur(); golgeMat = new THREE.MeshBasicMaterial({ map: golgeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
         kamerayiAyarla(); dunyaKur(); oyuncuArabasiOlustur(); carpismaKur(); kayBasla(); yarisKur(); alanKur(); haritaKur(); surusSec(4); menuyeDon();
         await onYukle(); olcum.ac = performance.now() / 1000; document.body.classList.add('hazir'); sonZaman = performance.now(); requestAnimationFrame(dongu);
-        if (location.hash === '#dene') window.D = { INCE, THREE, camera, BITIS, gorOzet, gorunBak, TEL, OTO, telAyar, alanDizi, alanNokta, ABOY, tel: () => ({ yon: dokunmatikYon, pedal, gazPed, gaz: telGaz(), fren: dokunmatikFren }), O, S, tuslar, adim, ciz, dizi, CIZGI, DR, get VIR() { return VIR; }, egri, get SUR() { return [0, SD, SV, SUR, SD][mod]; }, surus: surusSec, ALAN, alanda: a => { alan = a; }, donusHizi, kayitAl: () => kayit, dok: (y, p) => { dokunmatikAktif = true; dokunmatikYon = y; pedal = !!p; }, renderer, camera, scene, nokta, yarisaBasla, AYAR, Y, hizProfili, YUM, kisi: k => arabaSec(k), al: () => ({ durum, sure, rakipler, trafikler, sira: siraBul() }), git: (s, x = 0, v = 0) => { O.s = s; O.x = x; O.v = v; O.dr = null; O.vx = O.psi = O.r = O.ax = O.ay = O.driftYon = O.drift = 0; kamX = x * 0.86; kamH = null; }, sonuc: sonucGoster, dur: d => { mola = d; }, oy: d => { ortalikSure = d; } };
+        if (location.hash === '#ucus') { try { UCUS.kur(); } catch (e) { console.error(e); } }
+        if (/^#(dene|ucus)$/.test(location.hash)) window.D = { UCUS, INCE, THREE, camera, BITIS, gorOzet, gorunBak, TEL, OTO, telAyar, alanDizi, alanNokta, ABOY, tel: () => ({ yon: dokunmatikYon, pedal, gazPed, gaz: telGaz(), fren: dokunmatikFren }), O, S, tuslar, adim, ciz, dizi, CIZGI, DR, get VIR() { return VIR; }, egri, get SUR() { return [0, SD, SV, SUR, SD][mod]; }, surus: surusSec, ALAN, alanda: a => { alan = a; }, donusHizi, kayitAl: () => kayit, dok: (y, p) => { dokunmatikAktif = true; dokunmatikYon = y; pedal = !!p; }, renderer, camera, scene, nokta, yarisaBasla, AYAR, Y, hizProfili, YUM, kisi: k => arabaSec(k), al: () => ({ durum, sure, rakipler, trafikler, sira: siraBul() }), git: (s, x = 0, v = 0) => { O.s = s; O.x = x; O.v = v; O.dr = null; O.vx = O.psi = O.r = O.ax = O.ay = O.driftYon = O.drift = 0; kamX = x * 0.86; kamH = null; }, sonuc: sonucGoster, dur: d => { mola = d; }, oy: d => { ortalikSure = d; } };
     });
 })();
